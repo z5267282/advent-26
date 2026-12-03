@@ -1,21 +1,19 @@
+#include <algorithm>
 #include <functional>
 #include <iostream>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-auto rearrange_to_longest(std::string program) -> std::string;
 auto solve(std::string program) -> int;
 
 auto main() -> int {
     auto program = std::string{};
     std::cin >> program;
-    auto arranged = rearrange_to_longest(program);
-    auto ans = solve(arranged);
-    std::cout << ans << '\n';
-}
+    std::cout << "read string has length=" << program.size()
+              << ", last letter=" << program.back()
+              << '\n';
 
-auto rearrange_to_longest(std::string program) -> std::string {
     auto away = std::unordered_map<char, int>{{'r', 6},
                                               {'o', 1},
                                               {'y', 2},
@@ -23,29 +21,14 @@ auto rearrange_to_longest(std::string program) -> std::string {
                                               {'b', 4},
                                               {'v', 5}};
 
-    auto letter = std::unordered_map<int, char>{{6, 'r'},
-                                                {1, 'o'},
-                                                {2, 'y'},
-                                                {3, 'g'},
-                                                {4, 'b'},
-                                                {5, 'v'}};
+    std::sort(program.begin(), program.end(), [&away](char a, char b) {
+        // std::cout << "a=" << static_cast<int>(a) << ", b=" << static_cast<int>(b) << '\n';
+        auto l = away.at(a), r = away.at(b);
+        return !(l < r);
+    });
+    auto ans = solve(program);
 
-    // translate the program into dist away
-    auto trans = std::vector<int>{};
-    for (auto p : program) {
-        trans.push_back(away[p]);
-    }
-
-    // rearrange from big to small
-    sort(trans.begin(), trans.end(), std::greater<int>());
-
-    // swap the distance aways for their original letters
-    auto ans = std::string{};
-    for (auto t : trans) {
-        ans += letter[t];
-    }
-
-    return ans;
+    std::cout << "arranged=" << program << " ans=" << ans << '\n';
 }
 
 auto solve(std::string program) -> int {
