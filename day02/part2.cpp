@@ -10,9 +10,6 @@ auto solve(std::string program) -> int;
 auto main() -> int {
     auto program = std::string{};
     std::cin >> program;
-    std::cout << "read string has length=" << program.size()
-              << ", last letter=" << program.back()
-              << '\n';
 
     auto away = std::unordered_map<char, int>{{'r', 6},
                                               {'o', 1},
@@ -22,13 +19,12 @@ auto main() -> int {
                                               {'v', 5}};
 
     std::sort(program.begin(), program.end(), [&away](char a, char b) {
-        // std::cout << "a=" << static_cast<int>(a) << ", b=" << static_cast<int>(b) << '\n';
         auto l = away.at(a), r = away.at(b);
-        return !(l < r);
+        return l > r;
     });
     auto ans = solve(program);
 
-    std::cout << "arranged=" << program << " ans=" << ans << '\n';
+    std::cout << ans << '\n';
 }
 
 auto solve(std::string program) -> int {
