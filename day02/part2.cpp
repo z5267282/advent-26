@@ -59,4 +59,3 @@ auto solve(std::string program) -> int {
 
     return dist;
 }
-
