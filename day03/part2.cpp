@@ -11,6 +11,9 @@
     Naive solution: try all combinations of four points
 */
 auto main() -> int {
+    auto const DB = false;
+
+
     using Point = std::pair<int, int>;
     // will sort by top to bot row, l to r col
     auto trees = std::set<Point>{};
@@ -48,29 +51,29 @@ auto main() -> int {
                     seen.emplace(p3);
                     seen.emplace(p4);
                     ++ans;
-                    std::cout << "  considered " << y3 << ',' << x3 << ' ' << y4 << ',' << x4 << " as a point\n";
+                    if (DB) std::cout << "  considered " << y3 << ',' << x3 << ' ' << y4 << ',' << x4 << " as a point\n";
                 }
             };
 
             // square with top row
             if (y1 == y2) {
-                std::cout << "square with top row p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
+                if (DB) std::cout << "square with top row p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
                 auto gap = dx, row = y1;
                 consider_square(row+gap, x1, row+gap, x2);
             }
             // rhombus with p in top-left
             else if (x2 < x1) {
-                std::cout << "top-left rhombus with p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
+                if (DB) std::cout << "top-left rhombus with p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
                 consider_square(y1+dx, x1+dy, y2+dx, x2+dy);
             }
             // rhombus with p in top-right
             else if (x2 > x1) {
-                std::cout << "top-right rhombus p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
+                if (DB) std::cout << "top-right rhombus p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
                 consider_square(y1+dx, x1-dy, y2+dx, x2-dy);
             }
             // square with left column
             else {
-                std::cout << "square with left col p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
+                if (DB) std::cout << "square with left col p1, p2 " << y1 << ',' << x1 << ' ' << y2 << ',' << x2 << '\n';
                 auto gap = dy, col = x1;
                 consider_square(y1, col+gap, y2, col+gap);
             }
