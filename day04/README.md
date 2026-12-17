@@ -56,3 +56,11 @@ voovyvoovy this pattern needs to chop of 2 from the start
   - e.g. if you know barcode has length 5 then `o_____?` the `?` must be an `o`
 
 - you can process solutions in order of increasing size and early terminate
+
+### Cool Shell Script to Test Input
+
+- run part 2 solution on part 1 input (i.e. each line is a barcode)
+
+```sh
+while read line; do echo "$line" | ./a.out ; done < sample.txt
+```
