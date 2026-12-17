@@ -44,8 +44,20 @@ auto main(int argc, char* argv[]) -> int {
 
     // keep removing vertices with degree 2 or 3 until middle is left
     while (degree.size() != 1) {
-        for (auto 
+        auto rem = std::vector<std::string>{};
+        for (auto const& [node, d] : degree) {
+            if (d == 2 || d == 3) rem.emplace_back(node);
+        }
 
+        for (auto const& r : rem) {
+            --degree[r];
+            for (auto const& other : graph[r]) --degree[other];
+        }
 
+        for (auto const& r : rem) {
+            degree.erase(r);
+        }
     }
+
+    std::cout << degree.begin()->first << '\n';
 }
