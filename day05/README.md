@@ -25,3 +25,10 @@
 
 - it's a bit annoying to parse a space-delimited line with `operator<<()`
 - need to run `std::getline` to get the entire line in first, and then tokenise with `operator<<()`
+
+## Part 2
+
+- disregarding time analysis, it might be possible to just prune 
+- i.e. don't backtrack if the answer grows to over 4 digits
+  - didn't work, segfaulted
+  - did work, was just previously infinitely recursing over seen branches
