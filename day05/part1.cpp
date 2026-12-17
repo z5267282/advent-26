@@ -1,4 +1,4 @@
-/*
+        /*
  * parse into Button
  * Button(std::string raw);
  * virtual press() -> int;
@@ -33,7 +33,7 @@ protected:
 class NumberButton: public ArithmeticButton {
 public:
     NumberButton(int input):
-        ArithmeticButton(input) {}
+        ArithmeticButton(input) { std::cout << "num but\n"; }
 
     auto press(int screen) -> int override {
         if (screen == 0) {
@@ -41,7 +41,7 @@ public:
         }
 
         auto ss = std::stringstream{};
-        ss >> screen;
+        ss << screen;
         auto chars = std::string{ss.str()};
         chars.push_back('0' + input_);
         return std::stoi(chars);
@@ -53,7 +53,7 @@ public:
 class MultiplyButton: public ArithmeticButton {
 public:
     MultiplyButton(int input):
-        ArithmeticButton(input) {}
+        ArithmeticButton(input) { std::cout << "mul but\n"; }
 
     auto press(int screen) -> int override {
         return screen*input_;
@@ -64,7 +64,7 @@ public:
 class DivideButton: public ArithmeticButton {
 public:
     DivideButton(int input):
-        ArithmeticButton(input) {}
+        ArithmeticButton(input) { std::cout << "div but\n"; }
 
     auto press(int screen) -> int override {
         return screen/input_;
@@ -77,11 +77,11 @@ public:
 class ReplaceButton: public Button {
 public:
     ReplaceButton(char a, char b):
-        a_{a}, b_{b} {}
+        a_{a}, b_{b} { std::cout << "rep but\n"; }
 
     auto press(int screen) -> int override {
         auto ss = std::stringstream{};
-        ss >> screen;
+        ss << screen;
         auto chars = std::string{ss.str()};
 
         for (auto it = chars.begin(); it != chars.end(); ++it) {
@@ -99,9 +99,12 @@ private:
 // [oct]
 class OctalButton: public Button {
 public:
+    OctalButton() { std::cout << "oct but\n"; }
     auto press(int screen) -> int override {
+        std::cout << "screen " << screen << '\n';
         auto ss = std::stringstream{};
-        ss >> std::oct >> screen;
+        ss << std::oct << screen;
+        std::cout << "dumped " << ss.str() << '\n';
         return std::stoi(ss.str());
     }
 };
@@ -110,13 +113,14 @@ public:
 // [bksp]
 class BreakSepButton: public Button {
 public:
+    BreakSepButton() { std::cout << "bre but\n"; }
     auto press(int screen) -> int override {
         if (screen < 10) {
             return 0;
         }
 
         auto ss = std::stringstream{};
-        ss >> screen;
+        ss << screen;
         auto chars = std::string{ss.str()};
         chars.pop_back();
         return std::stoi(chars);
@@ -124,6 +128,7 @@ public:
 };
 
 auto button_factory(std::string input) -> std::unique_ptr<Button> {
+    std::cout << '|' << input << '|' << '\n';
     if (input == "[oct]") return std::make_unique<OctalButton>();
     if (input == "[bksp]") return std::make_unique<BreakSepButton>();
 
@@ -134,20 +139,22 @@ auto button_factory(std::string input) -> std::unique_ptr<Button> {
     return std::make_unique<NumberButton>(input[1]-'0');
 }
 
-auto parse(std::string const& input) -> std::vector<std::unique_ptr<Button>> {
+auto parse() -> std::vector<std::unique_ptr<Button>> {
     auto buttons = std::vector<std::unique_ptr<Button>>{};
-    auto stream = std::stringstream(input);
-    for (auto input = std::string{};
-         stream >> input;
-         buttons.emplace_back(button_factory(input))) {}
+    auto line = std::string{};
+    // get the whole line first and then tokenise
+    std::getline(std::cin, line);
+    auto stream = std::stringstream(line);
+    for (auto input = std::string{}; stream >> input; ) {
+        std::cout << "line: " << input << '\n';
+        buttons.emplace_back(button_factory(input));
+    }
     return buttons;
 }
 
 auto main() -> int {
-    auto input = std::string{};
-    std::cin >> input;
-    std::cout << '"' << input << '"' << '\n';
-    auto buttons = parse(input);
+    auto buttons = parse();
+    std::cout << "received this many buttons << " << buttons.size() << '\n';
     for (auto const& b : buttons) {
         std::cout << b->press(0) << '\n';
     }

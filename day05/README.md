@@ -14,3 +14,7 @@
 - octal? I need to revise
   - just use `std::oct` from `<ios>`
   - alternative is a base-conversion algorithm
+
+### Parsing Issues
+
+- it's a bit annoying to parse a space-delimited line with `operator<<()`
