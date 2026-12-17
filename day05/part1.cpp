@@ -1,17 +1,20 @@
-        /*
+/*
  * parse into Button
  * Button(std::string raw);
  * virtual press() -> int;
  *
  * backtrack on all button options and run press()
  * keep track of all options
-*/
+ */
 
 #include <ios>
 #include <iostream>
 #include <memory>
+#include <numeric>
+#include <set>
 #include <string>
 #include <sstream>
+#include <unordered_set>
 #include <vector>
 
 class Button {
@@ -33,7 +36,7 @@ protected:
 class NumberButton: public ArithmeticButton {
 public:
     NumberButton(int input):
-        ArithmeticButton(input) { std::cout << "num but\n"; }
+        ArithmeticButton(input) {}
 
     auto press(int screen) -> int override {
         if (screen == 0) {
@@ -53,7 +56,7 @@ public:
 class MultiplyButton: public ArithmeticButton {
 public:
     MultiplyButton(int input):
-        ArithmeticButton(input) { std::cout << "mul but\n"; }
+        ArithmeticButton(input) {}
 
     auto press(int screen) -> int override {
         return screen*input_;
@@ -64,7 +67,7 @@ public:
 class DivideButton: public ArithmeticButton {
 public:
     DivideButton(int input):
-        ArithmeticButton(input) { std::cout << "div but\n"; }
+        ArithmeticButton(input) {}
 
     auto press(int screen) -> int override {
         return screen/input_;
@@ -77,7 +80,7 @@ public:
 class ReplaceButton: public Button {
 public:
     ReplaceButton(char a, char b):
-        a_{a}, b_{b} { std::cout << "rep but\n"; }
+        a_{a}, b_{b} {}
 
     auto press(int screen) -> int override {
         auto ss = std::stringstream{};
@@ -99,12 +102,10 @@ private:
 // [oct]
 class OctalButton: public Button {
 public:
-    OctalButton() { std::cout << "oct but\n"; }
+    OctalButton() {}
     auto press(int screen) -> int override {
-        std::cout << "screen " << screen << '\n';
         auto ss = std::stringstream{};
         ss << std::oct << screen;
-        std::cout << "dumped " << ss.str() << '\n';
         return std::stoi(ss.str());
     }
 };
@@ -113,7 +114,7 @@ public:
 // [bksp]
 class BreakSepButton: public Button {
 public:
-    BreakSepButton() { std::cout << "bre but\n"; }
+    BreakSepButton() {}
     auto press(int screen) -> int override {
         if (screen < 10) {
             return 0;
@@ -128,7 +129,6 @@ public:
 };
 
 auto button_factory(std::string input) -> std::unique_ptr<Button> {
-    std::cout << '|' << input << '|' << '\n';
     if (input == "[oct]") return std::make_unique<OctalButton>();
     if (input == "[bksp]") return std::make_unique<BreakSepButton>();
 
@@ -146,16 +146,37 @@ auto parse() -> std::vector<std::unique_ptr<Button>> {
     std::getline(std::cin, line);
     auto stream = std::stringstream(line);
     for (auto input = std::string{}; stream >> input; ) {
-        std::cout << "line: " << input << '\n';
         buttons.emplace_back(button_factory(input));
     }
     return buttons;
 }
 
-auto main() -> int {
-    auto buttons = parse();
-    std::cout << "received this many buttons << " << buttons.size() << '\n';
-    for (auto const& b : buttons) {
-        std::cout << b->press(0) << '\n';
+auto solve(std::unordered_set<int>& uniq,
+           int height, int screen,
+           std::vector<std::unique_ptr<Button>> const& buttons) -> void {
+    if (height == 3) return;
+
+    for (auto const& button : buttons) {
+        auto compute = button->press(screen);
+        uniq.insert(compute);
+        solve(uniq, height+1, compute, buttons);
     }
+}
+
+auto main(int argc, char* argv[]) -> int {
+    auto debug = argc >= 2 && argv[1] == std::string{"--debug"};
+
+    auto buttons = parse();
+    auto uniq = std::unordered_set<int>();
+    solve(uniq, 0, 0, buttons);
+
+    if (debug) {
+        std::cout << "printing out uniq possible numbers\n";
+        for (auto s : std::set<int>(uniq.begin(), uniq.end())) {
+            std::cout << "  " << s << '\n';
+        }
+    }
+
+    auto ans = std::accumulate(uniq.begin(), uniq.end(), 0);
+    std::cout << '\n' << ans << '\n';
 }

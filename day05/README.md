@@ -2,6 +2,12 @@
 
 ## Part 1
 
+- for convenience there is a debugging flag
+
+```sh
+./a.out --debug < input.txt
+```
+
 - shape is clearly a backtracking problem
 - 9 tokens: 9-exponential tree
 - layer 1: `9`
@@ -18,3 +24,4 @@
 ### Parsing Issues
 
 - it's a bit annoying to parse a space-delimited line with `operator<<()`
+- need to run `std::getline` to get the entire line in first, and then tokenise with `operator<<()`
