@@ -1,0 +1,16 @@
+# Day 05
+
+## Part 1
+
+- shape is clearly a backtracking problem
+- 9 tokens: 9-exponential tree
+- layer 1: `9`
+- layer 2: `9*9`
+- layer 3: `9*9*9`
+- so about a `9^3` or `O(n^3)`
+
+- need to support integer operations
+- string-replace can be done on demand
+- octal? I need to revise
+  - just use `std::oct` from `<ios>`
+  - alternative is a base-conversion algorithm
