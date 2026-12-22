@@ -1,10 +1,11 @@
+#include <algorithm>
 #include <iostream>
 #include <iterator>
 #include <queue>
-#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -19,7 +20,13 @@ using Grid = std::vector<std::vector<Vertex>>;
 using Point = std::pair<int, int>;
 
 // cannot start enum variant with leading number in C++
-enum class Rotation { Deg90, Deg180, Deg270, Deg0 };
+// these are implicity ordered in number of 90 degree rotations
+// i.e. 0, 1, 2 and 3
+enum class Rotation { Deg0, Deg90, Deg180, Deg270 };
+
+using Anchor = std::pair<Vertex, Point>;
+// three non-colinear points
+using Anchors = std::tuple<Anchor, Anchor, Anchor>;
 
 auto DEBUG = false;
 
@@ -30,19 +37,16 @@ auto compute_side_length(Graph const& graph, Vertex const& corner) -> int;
 auto fill_grid(Graph const& graph, int side_length,
                Vertex const& corner) -> Grid;
 auto print_grid(Grid const& grid) -> void;
-auto rotate_point(Point const& point, Rotation rotation) -> Point;
-auto check_rotation(Graph const& graph, Grid const& grid,
-                    Point const& point,
-                    Rotation rotation) -> bool;
-auto find_in_grid(Grid const& grid, int side_length,
-                  Vertex const& target) -> Point;
+auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid;
+auto map_grid_to_cartesian(Grid const& grid,
+                           int side_length) -> std::unordered_map<Vertex, Point>;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
 
-    auto anchors = std::unordered_map<Vertex, Point>{{Vertex{"1"}, {47, 30}},
-                                                     {Vertex{"2"}, {29, 59}},
-                                                     {Vertex{"3"}, {56, 35}}};
+    auto anchors = Anchors{{Vertex{"1"}, {47, 30}},
+                           {Vertex{"2"}, {29, 59}},
+                           {Vertex{"3"}, {56, 35}}};
     auto target = Vertex{"2026"};
 
     auto graph = create_graph();
@@ -57,22 +61,13 @@ auto main(int argc, char* argv[]) -> int {
     auto grid = fill_grid(graph, side_length, corner);
     if (DEBUG) print_grid(grid);
 
-    auto loc = find_in_grid(grid, side_length, target);
-
     for (auto rotation : std::vector<Rotation>{Rotation::Deg0,
                                                Rotation::Deg90,
                                                Rotation::Deg180,
                                                Rotation::Deg270}) {
-        auto sol = check_rotation(graph, grid, loc, rotation);
-        if (sol) {
-            auto [x, y] = rotate_point(loc, rotation);
-            std::cout << x << ',' << y << '\n';
-            return 0;
-        }
-    }
+        auto rotated = rotate_grid(grid, side_length, rotation);
 
-    std::cout << "no solution found :(\n";
-    return 1;
+    }
 }
 
 auto create_graph() -> Graph {
@@ -230,31 +225,50 @@ auto print_grid(Grid const& grid) -> void {
     }
 }
 
-auto rotate_point(Point const& point, Rotation rotation) -> Point {
-    switch (rotation) {
-        // TODO
-        case Rotation::Deg90: return Point{-1, -1};
-        case Rotation::Deg180: return Point{-1, -1};
-        case Rotation::Deg270: return Point{-1, -1};
-        default: return point;
-    }
-}
-
-auto check_rotation(Graph const& graph, Grid const& grid,
-                    Point const& point,
-                    Rotation rotation) -> bool {
-    return false;
-}
-
-auto find_in_grid(Grid const& grid, int side_length,
-                  Vertex const& target) -> Point {
-    for (auto r = side_length-1; r >= 0; --r) {
+auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid {
+    auto rotate_once = [&grid, side_length]() -> void {
+        // vertically reverse column
         for (auto c = 0; c < side_length; ++c) {
-            if (grid[r][c] == target) {
-                return Point{r, c};
+            for (auto r = 0; r < side_length/2; ++r) {
+                std::swap(grid[r][c], grid[side_length-1-r][c]);
             }
         }
-    }
+        // take the transpose
+        for (auto r = 1; r < side_length; ++r) {
+            for (auto c = 0; c < r; ++c) {
+                std::swap(grid[r][c], grid[c][r]);
+            }
+        }
+    };
+    auto rotate_n = [&grid, side_length](int n) -> void {
+        for (int _ = 0; _ < n; ++_) rotate_once();
+    };
 
-    throw std::range_error{"point not found"};
+    rotate_n(static_cast<int>(rotation));
+    return grid;
+}
+
+auto map_grid_to_cartesian(Grid const& grid,
+                           int side_length) -> std::unordered_map<Vertex, Point> {
+    // the grid is in Array row major
+    //   (0,0) ->
+    //     |
+    //     v
+    //
+    // the Cartesian plane looks like this
+    //
+    //     ^
+    //     |
+    //   (0,0) ->
+    // 
+    // so the cols are the same but the bottom row in the grid becomes Cartesian y=0
+
+    auto cartesian = std::unordered_map<Vertex, Point>{};
+    for (auto r = side_length-1; r >= 0; ++r) {
+        for (auto c = 0; c < side_length; ++c) {
+            auto y = side_length-1-r;
+            cartesian.emplace(grid[r][c], Point{c, y});
+        }
+    }
+    return cartesian;
 }
