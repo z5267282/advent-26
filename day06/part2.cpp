@@ -36,6 +36,8 @@ auto rotate_once(Grid grid, int side_length) -> Grid;
 auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid;
 auto map_grid_to_cartesian(Grid const& grid,
                            int side_length) -> std::unordered_map<Vertex, Point>;
+auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
+                   Anchor const& anchor, int dx, int dy) -> bool;
 
 auto DEBUG = false;
 
@@ -64,8 +66,25 @@ auto main(int argc, char* argv[]) -> int {
                                                Rotation::Deg180,
                                                Rotation::Deg270}) {
         auto rotated = rotate_grid(grid, side_length, rotation);
+        auto const cartesian = map_grid_to_cartesian(grid, side_length);
+        auto [a1, a2, a3] = anchors;
 
+        // this might not work with negatives i'm not sure
+        auto [v1, p1] = a1;
+        auto [x1, y1] = p1;
+        auto [cx1, cy1] = cartesian.at(v1);
+        auto dx = cx1-x1, dy = cy1-y1;
+
+        if (verify_anchor(cartesian, a2, dx, dy)
+            && verify_anchor(cartesian, a3, dx, dy)) {
+            auto [x, y] = cartesian.at(target);
+            std::cout << "target=" << target
+                      << " at location=" << x << ',' << y << '\n';
+            return 0;
+        }
     }
+
+    std::cout << "target=" << target << " was not found :(\n";
 }
 
 auto create_graph() -> Graph {
@@ -269,4 +288,12 @@ auto map_grid_to_cartesian(Grid const& grid,
         }
     }
     return cartesian;
+}
+
+auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
+                   Anchor const& anchor, int dx, int dy) -> bool {
+    auto [vertex, point] = anchor;
+    auto [x, y] = point;
+
+    return cartesian.at(vertex) == Point{x+dx, y+dy};
 }
