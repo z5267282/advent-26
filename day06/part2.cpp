@@ -3,6 +3,7 @@
 #include <queue>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -32,7 +33,9 @@ auto print_grid(Grid const& grid) -> void;
 auto rotate_point(Point const& point, Rotation rotation) -> Point;
 auto check_rotation(Graph const& graph, Grid const& grid,
                     Point const& point,
-                    Rotation rotation) -> std::optional<Point>;
+                    Rotation rotation) -> bool;
+auto find_in_grid(Grid const& grid, int side_length,
+                  Vertex const& target) -> Point;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
@@ -40,6 +43,7 @@ auto main(int argc, char* argv[]) -> int {
     auto anchors = std::unordered_map<Vertex, Point>{{Vertex{"1"}, {47, 30}},
                                                      {Vertex{"2"}, {29, 59}},
                                                      {Vertex{"3"}, {56, 35}}};
+    auto target = Vertex{"2026"};
 
     auto graph = create_graph();
     if (DEBUG) std::cout << "#nodes in graph=" << graph.size() << '\n';
@@ -52,6 +56,23 @@ auto main(int argc, char* argv[]) -> int {
 
     auto grid = fill_grid(graph, side_length, corner);
     if (DEBUG) print_grid(grid);
+
+    auto loc = find_in_grid(grid, side_length, target);
+
+    for (auto rotation : std::vector<Rotation>{Rotation::Deg0,
+                                               Rotation::Deg90,
+                                               Rotation::Deg180,
+                                               Rotation::Deg270}) {
+        auto sol = check_rotation(graph, grid, loc, rotation);
+        if (sol) {
+            auto [x, y] = rotate_point(loc, rotation);
+            std::cout << x << ',' << y << '\n';
+            return 0;
+        }
+    }
+
+    std::cout << "no solution found :(\n";
+    return 1;
 }
 
 auto create_graph() -> Graph {
@@ -221,6 +242,19 @@ auto rotate_point(Point const& point, Rotation rotation) -> Point {
 
 auto check_rotation(Graph const& graph, Grid const& grid,
                     Point const& point,
-                    Rotation rotation) -> std::optional<Point> {
-    return std::nullopt;
+                    Rotation rotation) -> bool {
+    return false;
+}
+
+auto find_in_grid(Grid const& grid, int side_length,
+                  Vertex const& target) -> Point {
+    for (auto r = side_length-1; r >= 0; --r) {
+        for (auto c = 0; c < side_length; ++c) {
+            if (grid[r][c] == target) {
+                return Point{r, c};
+            }
+        }
+    }
+
+    throw std::range_error{"point not found"};
 }
