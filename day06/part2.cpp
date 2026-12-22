@@ -53,7 +53,6 @@ auto main(int argc, char* argv[]) -> int {
     if (DEBUG) std::cout << "#nodes in graph=" << graph.size() << '\n';
 
     auto corner = find_corner(graph);
-    if (DEBUG) std::cout << "working on corner " << corner << '\n';
 
     auto side_length = compute_side_length(graph, corner);
     if (DEBUG) std::cout << "side length=" << side_length << '\n';
@@ -187,9 +186,6 @@ auto fill_grid(Graph const& graph, int side_length,
         }
     }
 
-    if (DEBUG) std::cout << "after filling x=0 this is the grid\n";
-    if (DEBUG) print_grid(grid);
-
     // fill in row 0
     for (auto c = 2; c < side_length; ++c) {
         auto const& left = grid[side_length-1][c-1];
@@ -202,8 +198,6 @@ auto fill_grid(Graph const& graph, int side_length,
             }
         }
     }
-    if (DEBUG) std::cout << "after filling y=0 this is the grid\n";
-    if (DEBUG) print_grid(grid);
 
     for (auto r = side_length-2; r >= 0; --r) {
         for (auto c = 1; c < side_length; ++c) {
@@ -216,17 +210,11 @@ auto fill_grid(Graph const& graph, int side_length,
             adj.reserve(2);
             auto const& left = grid[r][c-1], down = grid[r+1][c];
 
-            if (DEBUG) std::cout << "at (x,y)=" << r << ',' << c
-                                 << " left=" << left
-                                 << " down=" << down << '\n';
-
             for (auto const& u : graph.at(left)) {
                 if (graph.at(down).contains(u)) adj.push_back(u);
             }
 
             auto spot = seen.contains(adj[0]) ? adj[1] : adj[0];
-            if (DEBUG) std::cout << "(x,y) was filled as " << spot << '\n';
-
             seen.emplace(spot);
             grid[r][c] = spot;
         }
