@@ -2,20 +2,18 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 auto main(int argc, char* argv[]) -> int {
     auto debug = argc >= 2 && argv[1] == std::string{"--debug"};
 
-    // assume there are no repeated adjacencies
     // it's dirty but you can store nodes as strings to prevent parsing
     using Vertex = std::string;
-    using Edges = std::vector<Vertex>;
+    using Edges = std::unordered_set<Vertex>;
     using Graph = std::unordered_map<Vertex, Edges>;
 
     auto graph = Graph{};
-    // track degree of all vertices
-    auto degree = std::unordered_map<Vertex, int>{};
 
     // build graph
     for (auto line = std::string{}; std::cin >> line; ) {
@@ -32,32 +30,26 @@ auto main(int argc, char* argv[]) -> int {
              std::getline(reststream, other, ','); ) {
 
             // undirected graph
-            graph[node].emplace_back(other);
-            graph[other].emplace_back(node);
-
-            ++degree[node];
-            ++degree[other];
+            graph[node].emplace(other);
+            graph[other].emplace(node);
         }
     }
 
     if (debug) std::cout << "#nodes in graph=" << graph.size() << '\n';
 
     // keep removing vertices with degree 2 or 3 until middle is left
-    while (degree.size() != 1) {
+    while (graph.size() != 1) {
         auto rem = std::vector<std::string>{};
-        for (auto const& [node, d] : degree) {
+        for (auto const& [node, edges] : graph) {
+            auto d = static_cast<int>(edges.size());
             if (d == 2 || d == 3) rem.emplace_back(node);
         }
 
         for (auto const& r : rem) {
-            --degree[r];
-            for (auto const& other : graph[r]) --degree[other];
-        }
-
-        for (auto const& r : rem) {
-            degree.erase(r);
+            for (auto const& v : graph[r]) graph[v].erase(r);
+            graph.erase(r);
         }
     }
 
-    std::cout << degree.begin()->first << '\n';
+    std::cout << graph.begin()->first << '\n';
 }
