@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <iostream>
+#include <map> // TODO: remove
 #include <queue>
 #include <sstream>
 #include <string>
@@ -65,6 +66,13 @@ auto main(int argc, char* argv[]) -> int {
                                                Rotation::Deg180,
                                                Rotation::Deg270}) {
         auto rotated = rotate_grid(grid, side_length, rotation);
+        if (DEBUG) {
+
+            std::cout << "rotation of grid clockwise rotated "
+                      << static_cast<int>(rotation) << " times\n";
+            print_grid(grid);
+        }
+
         auto const cartesian = map_grid_to_cartesian(grid, side_length);
         auto [a1, a2, a3] = anchors;
 
@@ -267,14 +275,25 @@ auto map_grid_to_cartesian(Grid const& grid,
     //   (0,0) ->
     // 
     // so the cols are the same but the bottom row in the grid becomes Cartesian y=0
+    if (DEBUG) std::cout << "preparing Cartesian translation\n";
 
     auto cartesian = std::unordered_map<Vertex, Point>{};
-    for (auto r = side_length-1; r >= 0; ++r) {
+    for (auto r = side_length-1; r >= 0; --r) {
         for (auto c = 0; c < side_length; ++c) {
             auto y = side_length-1-r;
             cartesian.emplace(grid[r][c], Point{c, y});
         }
     }
+
+    if (DEBUG) {
+        // order the points for easy lookup
+        for (auto [v, p] : std::map<Vertex, Point>(cartesian.begin(),
+                                                   cartesian.end())) {
+            auto [x, y] = p;
+            std::cout << v << " : " << x << ',' << y << '\n';
+        }
+    }
+
     return cartesian;
 }
 
