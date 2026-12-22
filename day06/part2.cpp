@@ -37,6 +37,9 @@ auto compute_side_length(Graph const& graph, Vertex const& corner) -> int;
 auto fill_grid(Graph const& graph, int side_length,
                Vertex const& corner) -> Grid;
 auto print_grid(Grid const& grid) -> void;
+
+// perform a clockwise 90 degree rotation once
+auto rotate_once(Grid grid, int side_length) -> Grid;
 auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid;
 auto map_grid_to_cartesian(Grid const& grid,
                            int side_length) -> std::unordered_map<Vertex, Point>;
@@ -225,26 +228,26 @@ auto print_grid(Grid const& grid) -> void {
     }
 }
 
-auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid {
-    auto rotate_once = [&grid, side_length]() -> void {
-        // vertically reverse column
-        for (auto c = 0; c < side_length; ++c) {
-            for (auto r = 0; r < side_length/2; ++r) {
-                std::swap(grid[r][c], grid[side_length-1-r][c]);
-            }
+auto rotate_once(Grid grid, int side_length) -> Grid {
+    // vertically reverse column
+    for (auto c = 0; c < side_length; ++c) {
+        for (auto r = 0; r < side_length/2; ++r) {
+            std::swap(grid[r][c], grid[side_length-1-r][c]);
         }
-        // take the transpose
-        for (auto r = 1; r < side_length; ++r) {
-            for (auto c = 0; c < r; ++c) {
-                std::swap(grid[r][c], grid[c][r]);
-            }
+    }
+    // take the transpose
+    for (auto r = 1; r < side_length; ++r) {
+        for (auto c = 0; c < r; ++c) {
+            std::swap(grid[r][c], grid[c][r]);
         }
-    };
-    auto rotate_n = [&grid, side_length](int n) -> void {
-        for (int _ = 0; _ < n; ++_) rotate_once();
-    };
+    }
+    return grid;
+}
 
-    rotate_n(static_cast<int>(rotation));
+auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid {
+    for (int _ = 0; _ < static_cast<int>(rotation); ++_) {
+        grid = rotate_once(grid, side_length);
+    }
     return grid;
 }
 
