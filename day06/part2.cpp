@@ -1,6 +1,7 @@
 #include <iostream>
 #include <iterator>
 #include <queue>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -13,6 +14,11 @@ using Vertex = std::string;
 using Edges = std::unordered_set<Vertex>;
 using Graph = std::unordered_map<Vertex, Edges>;
 using Grid = std::vector<std::vector<Vertex>>;
+// (x, y)
+using Point = std::pair<int, int>;
+
+// cannot start enum variant with leading number in C++
+enum class Rotation { Deg90, Deg180, Deg270, Deg0 };
 
 auto DEBUG = false;
 
@@ -23,9 +29,17 @@ auto compute_side_length(Graph const& graph, Vertex const& corner) -> int;
 auto fill_grid(Graph const& graph, int side_length,
                Vertex const& corner) -> Grid;
 auto print_grid(Grid const& grid) -> void;
+auto rotate_point(Point const& point, Rotation rotation) -> Point;
+auto check_rotation(Graph const& graph, Grid const& grid,
+                    Point const& point,
+                    Rotation rotation) -> std::optional<Point>;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
+
+    auto anchors = std::unordered_map<Vertex, Point>{{Vertex{"1"}, {47, 30}},
+                                                     {Vertex{"2"}, {29, 59}},
+                                                     {Vertex{"3"}, {56, 35}}};
 
     auto graph = create_graph();
     if (DEBUG) std::cout << "#nodes in graph=" << graph.size() << '\n';
@@ -193,4 +207,20 @@ auto print_grid(Grid const& grid) -> void {
         for (auto const& c : r) std::cout << c << ' ';
         std::cout << '\n';
     }
+}
+
+auto rotate_point(Point const& point, Rotation rotation) -> Point {
+    switch (rotation) {
+        // TODO
+        case Rotation::Deg90: return Point{-1, -1};
+        case Rotation::Deg180: return Point{-1, -1};
+        case Rotation::Deg270: return Point{-1, -1};
+        default: return point;
+    }
+}
+
+auto check_rotation(Graph const& graph, Grid const& grid,
+                    Point const& point,
+                    Rotation rotation) -> std::optional<Point> {
+    return std::nullopt;
 }
