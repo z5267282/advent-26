@@ -298,43 +298,43 @@ auto map_grid_to_cartesian(Grid const& grid,
 auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
                    Anchor const& src, Anchor const& other) -> bool {
     auto [sv, sp] = src;
-    auto [x, y] = sp;
-    auto [csx, csy] = cartesian.at(sv);
+    auto [sx, sy] = sp;
 
     auto [ov, op] = other;
     auto [ox, oy] = op;
 
-    auto dx = x-ox, dy = y-oy;
+    auto dx = sx-ox, dy = sy-oy;
 
-   if (DEBUG) std::cout << "verify(src=" << sv << ", dst=" << ov << ')'
-                        << " x,y=" << x << ',' << y 
-                        << " dx,dy=" << dx << ',' << dy
-                        << " csx,csy=" << csx << ',' << csy
-                        << " csx+dx,csy+dy=" << csx+dx << ',' << csy+dy << '\n';
+    auto [cox, coy] = cartesian.at(ov);
 
-    return cartesian.at(ov) == Point{csx+dx, csy+dy};
+    if (DEBUG) std::cout << "src=" << sv << '@' << sx << ',' << sy << '\n'
+                         << "dst=" << ov << '@' << ox << ',' << oy << '\n'
+                         << "dx,dy=" << dx << ',' << dy << '\n'
+                         << "cox+dx,coy+dy=" << cox+dx << ',' << coy+dy << '\n';
+
+    return cartesian.at(sv) == Point{cox+dx, coy+dy};
 }
 
 auto check_grid(Grid const& grid, int side_length, Rotation rotation,
                 Anchors const& anchors, Vertex const& target) -> bool {
-        auto rotated = rotate_grid(grid, side_length, rotation);
-        if (DEBUG) {
+    auto rotated = rotate_grid(grid, side_length, rotation);
+    if (DEBUG) {
 
-            std::cout << "rotation of grid clockwise rotated "
-                      << static_cast<int>(rotation) << " times\n";
-            print_grid(rotated);
-        }
-        auto const cartesian = map_grid_to_cartesian(grid, side_length);
-        auto [a1, a2, a3] = anchors;
+        std::cout << "rotation of grid clockwise rotated "
+                  << static_cast<int>(rotation) << " times\n";
+        print_grid(rotated);
+    }
+    auto const cartesian = map_grid_to_cartesian(grid, side_length);
+    auto [a1, a2, a3] = anchors;
 
-        if (verify_anchor(cartesian, a1, a2)
-            && verify_anchor(cartesian, a1, a3)) {
-            auto [x, y] = cartesian.at(target);
-            std::cout << "target=" << target
-                      << " at location=" << x << ',' << y << '\n';
-            return true;
-        }
-        return false;
+    if (verify_anchor(cartesian, a1, a2)
+        && verify_anchor(cartesian, a1, a3)) {
+        auto [x, y] = cartesian.at(target);
+        std::cout << "target=" << target
+                  << " at location=" << x << ',' << y << '\n';
+        return true;
+    }
+    return false;
 }
 
 
