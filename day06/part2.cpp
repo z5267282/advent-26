@@ -324,14 +324,18 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
                   << static_cast<int>(rotation) << " times\n";
         print_grid(rotated);
     }
-    auto const cartesian = map_grid_to_cartesian(grid, side_length);
+    auto const cartesian = map_grid_to_cartesian(rotated, side_length);
     auto [a1, a2, a3] = anchors;
 
     if (verify_anchor(cartesian, a1, a2)
         && verify_anchor(cartesian, a1, a3)) {
-        auto [x, y] = cartesian.at(target);
+        auto [ctx, cty] = cartesian.at(target);
+        auto [anchor, _] = a1;
+        auto [cax, cay] = cartesian.at(anchor);
+        auto dx = cax-ctx, dy = cay-cty;
+
         std::cout << "target=" << target
-                  << " at location=" << x << ',' << y << '\n';
+                  << " at location=" << ctx+dx << ',' << cty+dy << '\n';
         return true;
     }
     return false;
