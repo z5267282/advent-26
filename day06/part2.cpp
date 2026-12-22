@@ -167,8 +167,14 @@ auto fill_grid(Graph const& graph, int side_length,
             // here, either X node is adjacent to both l and d, but only the top-right one wouldn't have been filled yet
             auto adj = std::vector<Vertex>{};
             adj.reserve(2);
-            for (auto const& u : graph.at(grid[r][c-1])) {
-                if (graph.at(grid[r+1][c]).contains(u)) adj.push_back(u);
+            auto const& left = grid[r][c-1], const& right = grid[r+1][c];
+
+            if (DEBUG) std::cout << "at (x,y)=" << r << ',' << c
+                                 << " left=" << left << " right=" << right
+                                 << '\n';
+
+            for (auto const& u : graph.at(left)) {
+                if (grap.at(right).contains(u)) adj.push_back(u);
 
                 auto spot = seen.contains(adj[0]) ? adj[1] : adj[0];
                 seen.emplace(spot);
