@@ -42,8 +42,10 @@ auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
                    Anchor const& anchor, int dx, int dy) -> bool;
 auto check_grid(Grid const& grid, int side_length, Rotation rotation,
                 Anchors const& anchors, Vertex const& target) -> bool;
-auto transpose_anchor(Anchor const& anchor) -> Anchor;
-auto transpose_anchors(Anchors const& anchors) -> Anchors;
+// translate cartesian to array row
+auto tcar(int cr, int side_length) -> int;
+// Cartesian transpose
+auto ctranspose(Grid grid, int side_length) -> Grid;
 
 auto DEBUG = false;
 
@@ -70,10 +72,11 @@ auto main(int argc, char* argv[]) -> int {
                                                Rotation::Deg90,
                                                Rotation::Deg180,
                                                Rotation::Deg270}) {
-        if (check_grid(grid, side_length, rotation, anchors, target)
-            || check_grid(grid, side_length, rotation,
-                          transpose_anchors(anchors),
-                          target)) {
+        if (check_grid(grid, side_length, rotation, anchors, target)) return 0;
+
+        std::cout << "checking transpose\n";
+        if (check_grid(ctranspose(grid, side_length),
+                       side_length, rotation, anchors, target)) {
             return 0;
         }
     }
@@ -291,9 +294,9 @@ auto map_grid_to_cartesian(Grid const& grid,
 auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
                    Anchor const& anchor, int dx, int dy) -> bool {
     auto [vertex, point] = anchor;
-    auto [x, y] = point;
+    auto [cx, cy] = cartesian.at(vertex);
 
-    return cartesian.at(vertex) == Point{x+dx, y+dy};
+    return Point{cx+dx, cy+dy} == point;
 }
 
 auto check_grid(Grid const& grid, int side_length, Rotation rotation,
@@ -312,7 +315,7 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
         auto [v1, p1] = a1;
         auto [x1, y1] = p1;
         auto [cx1, cy1] = cartesian.at(v1);
-        auto dx = cx1-x1, dy = cy1-y1;
+        auto dx = x1-cx1, dy = y1-cy1;
 
         if (verify_anchor(cartesian, a2, dx, dy)
             && verify_anchor(cartesian, a3, dx, dy)) {
@@ -324,15 +327,22 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
         return false;
 }
 
-auto transpose_anchor(Anchor const& anchor) -> Anchor {
-    auto [v, p] = anchor;
-    auto [x, y] = p;
-    return Anchor{v, Point{y, x}};
+
+auto tcar(int cr, int side_length) -> int {
+    return side_length-1-cr;
 }
 
-auto transpose_anchors(Anchors const& anchors) -> Anchors {
-    auto [a1, a2, a3] = anchors;
-    return Anchors{transpose_anchor(a1),
-                   transpose_anchor(a2),
-                   transpose_anchor(a3)};
+auto ctranspose(Grid grid, int side_length) -> Grid {
+    for (auto cr = 1; cr < side_length; ++cr) {
+        for (auto c = 0; c < cr; ++c) {
+            // Cartesian point is in the form (c, cr)
+            // this will be at grid[tcar(cr), c]
+            //
+            // inverted Cartesian point at (cr, c)
+            // this is at grid[tcar(c)][cr]
+            std::swap(grid[tcar(cr, side_length)][c],
+                      grid[tcar(c, side_length)][cr]);
+        }
+    }
+    return grid;
 }
