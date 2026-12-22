@@ -34,21 +34,24 @@ auto fill_grid(Graph const& graph, int side_length,
 auto print_grid(Grid const& grid) -> void;
 // perform a clockwise 90 degree rotation once
 auto rotate_once(Grid grid, int side_length) -> Grid;
+auto transpose(Grid grid, int side_length) -> Grid;
 auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid;
 auto map_grid_to_cartesian(Grid const& grid,
                            int side_length) -> std::unordered_map<Vertex, Point>;
 auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
                    Anchor const& anchor, int dx, int dy) -> bool;
+auto check_grid(Grid const& grid, int side_length, Rotation rotation,
+                Anchors const& anchors, Vertex const& target) -> bool;
 
 auto DEBUG = false;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
 
-    auto anchors = Anchors{{Vertex{"1"}, {47, 30}},
-                           {Vertex{"2"}, {29, 59}},
-                           {Vertex{"3"}, {56, 35}}};
-    auto target = Vertex{"2026"};
+    auto anchors = Anchors{{Vertex{"1"}, {11, 20}},
+                           {Vertex{"2"}, {10, 22}},
+                           {Vertex{"3"}, {12, 20}}};
+    auto target = Vertex{"7"};
 
     auto graph = create_graph();
     if (DEBUG) std::cout << "#nodes in graph=" << graph.size() << '\n';
@@ -65,33 +68,15 @@ auto main(int argc, char* argv[]) -> int {
                                                Rotation::Deg90,
                                                Rotation::Deg180,
                                                Rotation::Deg270}) {
-        auto rotated = rotate_grid(grid, side_length, rotation);
-        if (DEBUG) {
-
-            std::cout << "rotation of grid clockwise rotated "
-                      << static_cast<int>(rotation) << " times\n";
-            print_grid(grid);
-        }
-
-        auto const cartesian = map_grid_to_cartesian(grid, side_length);
-        auto [a1, a2, a3] = anchors;
-
-        // this might not work with negatives i'm not sure
-        auto [v1, p1] = a1;
-        auto [x1, y1] = p1;
-        auto [cx1, cy1] = cartesian.at(v1);
-        auto dx = cx1-x1, dy = cy1-y1;
-
-        if (verify_anchor(cartesian, a2, dx, dy)
-            && verify_anchor(cartesian, a3, dx, dy)) {
-            auto [x, y] = cartesian.at(target);
-            std::cout << "target=" << target
-                      << " at location=" << x << ',' << y << '\n';
+        if (check_grid(grid, side_length, rotation, anchors, target)
+            || check_grid(transpose(grid, side_length),
+                          side_length, rotation, anchors, target)) {
             return 0;
         }
     }
 
     std::cout << "target=" << target << " was not found :(\n";
+    return 1;
 }
 
 auto create_graph() -> Graph {
@@ -245,7 +230,10 @@ auto rotate_once(Grid grid, int side_length) -> Grid {
             std::swap(grid[r][c], grid[side_length-1-r][c]);
         }
     }
-    // take the transpose
+    return transpose(grid, side_length);
+}
+
+auto transpose(Grid grid, int side_length) -> Grid {
     for (auto r = 1; r < side_length; ++r) {
         for (auto c = 0; c < r; ++c) {
             std::swap(grid[r][c], grid[c][r]);
@@ -303,4 +291,32 @@ auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
     auto [x, y] = point;
 
     return cartesian.at(vertex) == Point{x+dx, y+dy};
+}
+
+auto check_grid(Grid const& grid, int side_length, Rotation rotation,
+                Anchors const& anchors, Vertex const& target) -> bool {
+        auto rotated = rotate_grid(grid, side_length, rotation);
+        if (DEBUG) {
+
+            std::cout << "rotation of grid clockwise rotated "
+                      << static_cast<int>(rotation) << " times\n";
+            print_grid(rotated);
+        }
+        auto const cartesian = map_grid_to_cartesian(grid, side_length);
+        auto [a1, a2, a3] = anchors;
+
+        // this might not work with negatives i'm not sure
+        auto [v1, p1] = a1;
+        auto [x1, y1] = p1;
+        auto [cx1, cy1] = cartesian.at(v1);
+        auto dx = cx1-x1, dy = cy1-y1;
+
+        if (verify_anchor(cartesian, a2, dx, dy)
+            && verify_anchor(cartesian, a3, dx, dy)) {
+            auto [x, y] = cartesian.at(target);
+            std::cout << "target=" << target
+                      << " at location=" << x << ',' << y << '\n';
+            return true;
+        }
+        return false;
 }
