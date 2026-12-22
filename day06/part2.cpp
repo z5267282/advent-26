@@ -42,6 +42,8 @@ auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
                    Anchor const& anchor, int dx, int dy) -> bool;
 auto check_grid(Grid const& grid, int side_length, Rotation rotation,
                 Anchors const& anchors, Vertex const& target) -> bool;
+auto transpose_anchor(Anchor const& anchor) -> Anchor;
+auto transpose_anchors(Anchors const& anchors) -> Anchors;
 
 auto DEBUG = false;
 
@@ -69,8 +71,9 @@ auto main(int argc, char* argv[]) -> int {
                                                Rotation::Deg180,
                                                Rotation::Deg270}) {
         if (check_grid(grid, side_length, rotation, anchors, target)
-            || check_grid(transpose(grid, side_length),
-                          side_length, rotation, anchors, target)) {
+            || check_grid(grid, side_length, rotation,
+                          transpose_anchors(anchors),
+                          target)) {
             return 0;
         }
     }
@@ -319,4 +322,17 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
             return true;
         }
         return false;
+}
+
+auto transpose_anchor(Anchor const& anchor) -> Anchor {
+    auto [v, p] = anchor;
+    auto [x, y] = p;
+    return Anchor{v, Point{y, x}};
+}
+
+auto transpose_anchors(Anchors const& anchors) -> Anchors {
+    auto [a1, a2, a3] = anchors;
+    return Anchors{transpose_anchor(a1),
+                   transpose_anchor(a2),
+                   transpose_anchor(a3)};
 }
