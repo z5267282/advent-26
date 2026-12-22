@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iterator>
 #include <queue>
 #include <sstream>
 #include <string>
@@ -11,14 +12,17 @@
 using Vertex = std::string;
 using Edges = std::unordered_set<Vertex>;
 using Graph = std::unordered_map<Vertex, Edges>;
+using Grid = std::vector<std::vector<Vertex>>;
 
 auto DEBUG = false;
 
 auto create_graph() -> Graph;
 auto find_corner(Graph const& graph) -> Vertex;
 auto find_center(Graph graph) -> Vertex;
-/* dist(center, corner) = side_length - 1 */
 auto compute_side_length(Graph const& graph, Vertex const& corner) -> int;
+auto fill_grid(Graph const& graph, int side_length,
+               Vertex const& corner) -> Grid;
+auto print_grid(Grid const& grid) -> void;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
@@ -31,6 +35,9 @@ auto main(int argc, char* argv[]) -> int {
 
     auto side_length = compute_side_length(graph, corner);
     if (DEBUG) std::cout << "side length=" << side_length << '\n';
+
+    auto grid = fill_grid(graph, side_length, corner);
+    if (DEBUG) print_grid(grid);
 }
 
 auto create_graph() -> Graph {
@@ -69,6 +76,7 @@ auto find_corner(Graph const& graph) -> Vertex {
     return Vertex{};
 }
 
+/* Take in a Graph by copy so we can freely modify it */
 auto find_center(Graph graph) -> Vertex {
     // taken from part 1
     // keep removing vertices with degree 2 or 3 until middle is left
@@ -89,18 +97,92 @@ auto find_center(Graph graph) -> Vertex {
 }
 
 auto compute_side_length(Graph const& graph, Vertex const& corner) -> int {
-    auto seen = std::unordered_set<Vertex>{};
+    // note this acts as a seen
+    // in an unweighted graph, we always discover the shortest path
     auto dist = std::unordered_map<Vertex, int>{};
     auto q = std::queue<std::pair<Vertex, int>>{};
     q.emplace(find_center(graph), 0);
     while (!q.empty()) {
         auto [curr, d] = q.front();
         q.pop();
-        if (seen.contains(curr)) continue;
+        if (dist.contains(curr)) continue;
 
-        seen.emplace(curr);
-        for (auto const& v : graph[curr]) q.emplace(v, d+1);
+        dist.emplace(curr, d);
+        for (auto const& v : graph.at(curr)) q.emplace(v, d+1);
     }
 
     return dist[corner]+1;
+}
+
+/* It's annoying to fill the grid because the Cartesian plane is not in
+   row-major order of a 2D matrix */
+auto fill_grid(Graph const& graph, int side_length,
+               Vertex const& corner) -> Grid {
+    auto grid = Grid(side_length, std::vector<Vertex>(side_length, Vertex{}));
+    // follow (x=0, r=0), or (up, right) system
+    auto it = graph.at(corner).begin();
+    auto c0 = *(it++), r0 = *it;
+
+    grid[side_length-1][0] = corner;
+    grid[side_length-2][0] = c0, grid[side_length-1][1] = r0;
+    auto seen = std::unordered_set<Vertex>{corner, c0, r0};
+
+    // fill in column 0
+    for (auto r = side_length-3; r >= 0; --r) {
+        auto const& below = grid[r+1][0];
+        for (auto const& v : graph.at(below)) {
+            // found the edge
+            if (!seen.contains(v) && graph.at(v).size() < 4) {
+                grid[r][0] = v;
+                seen.emplace(v);
+                break;
+            }
+        }
+    }
+
+    if (DEBUG) std::cout << "after filling x=0 this is the grid\n";
+    if (DEBUG) print_grid(grid);
+
+    // fill in row 0
+    for (auto c = 2; c < side_length; ++c) {
+        auto const& left = grid[side_length-1][c-1];
+        for (auto const& v : graph.at(left)) {
+            // found the edge
+            if (!seen.contains(v) && graph.at(v).size() < 4) {
+                grid[side_length-1][c] = v;
+                seen.emplace(v);
+                break;
+            }
+        }
+    }
+    if (DEBUG) std::cout << "after filling y=0 this is the grid\n";
+    if (DEBUG) print_grid(grid);
+
+    for (auto r = side_length-2; r >= 0; --r) {
+        for (auto c = 1; c < side_length; ++c) {
+            // grid[r][c] is the unseen node which is adjacdent to both the grid square left and down
+            // there can only be two such nodes
+            //   lX
+            //   Xd
+            // here, either X node is adjacent to both l and d, but only the top-right one wouldn't have been filled yet
+            auto adj = std::vector<Vertex>{};
+            adj.reserve(2);
+            for (auto const& u : graph.at(grid[r][c-1])) {
+                if (graph.at(grid[r+1][c]).contains(u)) adj.push_back(u);
+
+                auto spot = seen.contains(adj[0]) ? adj[1] : adj[0];
+                seen.emplace(spot);
+                grid[r][c] = spot;
+            }
+        }
+    }
+
+    return grid;
+}
+
+auto print_grid(Grid const& grid) -> void {
+    for (auto const& r  : grid) {
+        for (auto const& c : r) std::cout << c << ' ';
+        std::cout << '\n';
+    }
 }
