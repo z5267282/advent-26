@@ -74,7 +74,7 @@ auto main(int argc, char* argv[]) -> int {
                                                Rotation::Deg270}) {
         if (check_grid(grid, side_length, rotation, anchors, target)) return 0;
 
-        std::cout << "checking transpose\n";
+        if (DEBUG) std::cout << "checking transpose\n";
         if (check_grid(ctranspose(grid, side_length),
                        side_length, rotation, anchors, target)) {
             return 0;
@@ -296,6 +296,11 @@ auto verify_anchor(std::unordered_map<Vertex, Point> const& cartesian,
     auto [vertex, point] = anchor;
     auto [cx, cy] = cartesian.at(vertex);
 
+    if (DEBUG) std::cout << "verify(anchor=" << vertex << ')'
+                         << " x,y=" << point.first << ',' << point.second
+                         << " cx,cy=" << cx << ',' << cy
+                         << " cx+dx,cy+dy=" << cx+dx << ',' << cy+dy << '\n';
+
     return Point{cx+dx, cy+dy} == point;
 }
 
@@ -317,11 +322,16 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
         auto [cx1, cy1] = cartesian.at(v1);
         auto dx = x1-cx1, dy = y1-cy1;
 
+        if (DEBUG) std::cout << "a1=" << v1
+                             << " x1,y1=" << x1 << ',' << y1
+                             << " cx1,cy1=" << cx1 << ',' << cy1
+                             << " dx,dy=" << dx << ',' << dy << '\n';
+
         if (verify_anchor(cartesian, a2, dx, dy)
             && verify_anchor(cartesian, a3, dx, dy)) {
             auto [x, y] = cartesian.at(target);
             std::cout << "target=" << target
-                      << " at location=" << x << ',' << y << '\n';
+                      << " at location=" << x+dx << ',' << y+dy << '\n';
             return true;
         }
         return false;
