@@ -1,9 +1,7 @@
 #include <algorithm>
 #include <iostream>
-#include <iterator>
 #include <queue>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -18,17 +16,13 @@ using Graph = std::unordered_map<Vertex, Edges>;
 using Grid = std::vector<std::vector<Vertex>>;
 // (x, y)
 using Point = std::pair<int, int>;
-
 // cannot start enum variant with leading number in C++
 // these are implicity ordered in number of 90 degree rotations
 // i.e. 0, 1, 2 and 3
 enum class Rotation { Deg0, Deg90, Deg180, Deg270 };
-
 using Anchor = std::pair<Vertex, Point>;
 // three non-colinear points
 using Anchors = std::tuple<Anchor, Anchor, Anchor>;
-
-auto DEBUG = false;
 
 auto create_graph() -> Graph;
 auto find_corner(Graph const& graph) -> Vertex;
@@ -37,12 +31,13 @@ auto compute_side_length(Graph const& graph, Vertex const& corner) -> int;
 auto fill_grid(Graph const& graph, int side_length,
                Vertex const& corner) -> Grid;
 auto print_grid(Grid const& grid) -> void;
-
 // perform a clockwise 90 degree rotation once
 auto rotate_once(Grid grid, int side_length) -> Grid;
 auto rotate_grid(Grid grid, int side_length, Rotation rotation) -> Grid;
 auto map_grid_to_cartesian(Grid const& grid,
                            int side_length) -> std::unordered_map<Vertex, Point>;
+
+auto DEBUG = false;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
