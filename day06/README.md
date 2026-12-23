@@ -49,3 +49,15 @@ auto check_grid(...
     auto const cartesian = map_grid_to_cartesian(grid, side_length);
     //                                           ^ Cartesian coordinates not based on rotated grid
 ```
+
+### Benchmark
+
+```txt
+$ time ./a.out < input.txt
+target=2026
+anchor 1@47,30
+anchor 2@29,59
+anchor 3@56,35
+target=2026 at location=35,51
+./a.out < input.txt  0.06s user 0.00s system 95% cpu 0.063 total
+```

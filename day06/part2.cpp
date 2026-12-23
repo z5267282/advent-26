@@ -46,16 +46,29 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
 auto tcar(int cr, int side_length) -> int;
 // Cartesian transpose
 auto ctranspose(Grid grid, int side_length) -> Grid;
+auto read_target() -> Vertex;
+auto read_anchor() -> Anchor;
 
 auto DEBUG = false;
 
+/* Feed input in the form
+   target
+   anchor1 x y
+   anchor2 x y
+   anchor3 x y
+   [adj] */
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
 
+    auto target = read_target();
+    std::cout << "target=" << target << '\n';
+
+    auto anchors = Anchors{read_anchor(), read_anchor(), read_anchor()};
+
+    /*
     auto anchors = Anchors{{Vertex{"1"}, {11, 20}},
                            {Vertex{"2"}, {10, 22}},
-                           {Vertex{"3"}, {12, 20}}};
-    auto target = Vertex{"7"};
+                           {Vertex{"3"}, {12, 20}}}; */
 
     auto graph = create_graph();
     if (DEBUG) std::cout << "#nodes in graph=" << graph.size() << '\n';
@@ -330,12 +343,14 @@ auto check_grid(Grid const& grid, int side_length, Rotation rotation,
     if (verify_anchor(cartesian, a1, a2)
         && verify_anchor(cartesian, a1, a3)) {
         auto [ctx, cty] = cartesian.at(target);
-        auto [anchor, _] = a1;
-        auto [cax, cay] = cartesian.at(anchor);
-        auto dx = cax-ctx, dy = cay-cty;
+        auto [anchor, p] = a1;
 
+        auto [cax, cay] = cartesian.at(anchor);
+        auto dx = ctx-cax, dy = cty-cay;
+
+        auto [x, y] = p;
         std::cout << "target=" << target
-                  << " at location=" << ctx+dx << ',' << cty+dy << '\n';
+                  << " at location=" << x+dx << ',' << y+dy << '\n';
         return true;
     }
     return false;
@@ -360,3 +375,26 @@ auto ctranspose(Grid grid, int side_length) -> Grid {
     }
     return grid;
 }
+
+/* Force stdin to go to the next line afterwards */
+auto read_target() -> Vertex {
+    auto line = std::string{};
+    std::getline(std::cin, line);
+    auto v = Vertex{};
+    auto stream = std::stringstream{line};
+    stream >> v;
+    return v;
+}
+
+/* Read in the form vertex x y */
+auto read_anchor() -> Anchor {
+    auto line = std::string{};
+    std::getline(std::cin, line);
+    auto v = Vertex{};
+    auto x = int{}, y = int{};
+    auto stream = std::stringstream{line};
+    stream >> v >> x >> y;
+    std::cout << "anchor " << v << '@' << x << ',' << y << '\n';
+    return Anchor{v, Point{x, y}};
+}
+
