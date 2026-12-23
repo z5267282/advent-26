@@ -66,7 +66,7 @@ public:
         if (line.find(" from ") != std::string::npos) {
 
             auto ltok_pos = line.find(" is ");
-            auto key = Key{line.substr(ltok_pos)};
+            auto key = Key{line.substr(0, ltok_pos)};
 
             auto rtok_pos = line.find(" from ");
             // too hard to use substr because [l,r) range needed
@@ -87,7 +87,7 @@ public:
         // Z is between X and Y
         if (line.find(" is between ") != std::string::npos) {
             auto ltok_pos = line.find(" is between ");
-            auto key = Key{line.substr(ltok_pos)};
+            auto key = Key{line.substr(0, ltok_pos)};
 
             auto it = line.begin();
             auto rtok_pos = line.find(" and ");
@@ -103,7 +103,7 @@ public:
 
         // X is at 123,456
         auto tok_pos = line.find(" is at ");
-        auto key = Key{line.substr(tok_pos)};
+        auto key = Key{line.substr(0, tok_pos)};
         auto [x, y] = parse_int_pair(line.substr(tok_pos+7));
 
         if (DEBUG) std::cout << "  key=" << key << '\n';
@@ -130,7 +130,7 @@ private:
 };
 
 auto main(int argc, char* argv[]) -> int {
-    DEBUG = argc >= 1 && argv[1] == std::string{"--debug"};
+    DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
 
     auto locations = Locations{};
     auto factory = Factory{};
