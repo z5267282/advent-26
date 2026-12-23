@@ -1,9 +1,12 @@
 #include <iostream>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
 #include <utility>
+
+auto DEBUG = false;
 
 using Key = std::string;
 // (x, y)
@@ -42,6 +45,9 @@ class BetweenLocation: public Location {
 public:
     BetweenLocation(Key k1, Key k2): k1_{k1}, k2_{k2} {}
     virtual auto locate(Locations const& locations) -> Point override {
+        if (DEBUG) std::cout << "locating a BetweenLocation with k1,k2="
+                             << k1_ << ',' << k2_ << '\n';
+
         auto [x1, y1] = locations.at(k1_)->locate(locations);
         auto [x2, y2] = locations.at(k2_)->locate(locations);
         return Point{(x1+x2)/2, (y1+y2)/2};
@@ -54,6 +60,8 @@ class Factory {
 public:
     auto create(std::string const& line) -> std::pair<Key,
                                                       std::unique_ptr<Location>> {
+        if (DEBUG) std::cout << "parsing line=" << line << '\n';
+
         // Y is -2,+8 from X
         if (line.find(" from ") != std::string::npos) {
 
@@ -67,6 +75,12 @@ public:
                                                        it+rtok_pos));
             
             auto src = Key{line.substr(rtok_pos+6)};
+
+            if (DEBUG) std::cout << "  key=" << key << '\n';
+            if (DEBUG) std::cout << "  created a FromLocation "
+                                 << "dx,dy=" << dx << ',' << dy
+                                 << " src=" << src << '\n';
+
             return {key, std::make_unique<FromLocation>(dx, dy, src)};
         }
 
@@ -80,6 +94,10 @@ public:
             auto k1 = Key{std::string(it+ltok_pos+12, it+rtok_pos)};
             auto k2 = Key{line.substr(rtok_pos+5)};
 
+            if (DEBUG) std::cout << "  key=" << key << '\n';
+            if (DEBUG) std::cout << "  created a BetweenLocation "
+                                 << "k1,k2=" << k1 << ',' << k2 << '\n';
+
             return {key, std::make_unique<BetweenLocation>(k1, k2)};
         }
 
@@ -87,6 +105,11 @@ public:
         auto tok_pos = line.find(" is at ");
         auto key = Key{line.substr(tok_pos)};
         auto [x, y] = parse_int_pair(line.substr(tok_pos+7));
+
+        if (DEBUG) std::cout << "  key=" << key << '\n';
+        if (DEBUG) std::cout << "  created a KnownLocation "
+                             << "x,y=" << x << ',' << y << '\n';
+
         return {key, std::make_unique<KnownLocation>(x, y)};
     }
 
@@ -107,7 +130,7 @@ private:
 };
 
 auto main(int argc, char* argv[]) -> int {
-    auto DEBUG = argc >= 1 && argv[1] == std::string{"--debug"};
+    DEBUG = argc >= 1 && argv[1] == std::string{"--debug"};
 
     auto locations = Locations{};
     auto factory = Factory{};
@@ -116,5 +139,19 @@ auto main(int argc, char* argv[]) -> int {
         locations.emplace(factory.create(line));
     }
 
-    if (DEBUG) std::cout << "#locations=" << locations.size() << '\n';
+    if (DEBUG) {
+        std::cout << "#locations=" << locations.size() << '\n';
+
+        auto sorted = std::set<Key>{};
+        for (auto const& [key, _] : locations) sorted.emplace(key);
+
+        std::cout << "keys are\n";
+        for (auto s : sorted) std::cout << "  - " << s << '\n';
+
+        std::cout << "SHOVEL is in locations="
+                  << std::boolalpha << locations.contains("SHOVEL") << '\n';
+    }
+
+    auto [x, y] = locations.at("SHOVEL")->locate(locations);
+    std::cout << "shovel location=" << x << ',' << y << '\n';
 }
