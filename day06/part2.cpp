@@ -1,6 +1,6 @@
 #include <algorithm>
 #include <iostream>
-#include <map> // TODO: remove
+#include <map>
 #include <queue>
 #include <sstream>
 #include <string>
@@ -64,11 +64,6 @@ auto main(int argc, char* argv[]) -> int {
     std::cout << "target=" << target << '\n';
 
     auto anchors = Anchors{read_anchor(), read_anchor(), read_anchor()};
-
-    /*
-    auto anchors = Anchors{{Vertex{"1"}, {11, 20}},
-                           {Vertex{"2"}, {10, 22}},
-                           {Vertex{"3"}, {12, 20}}}; */
 
     auto graph = create_graph();
     if (DEBUG) std::cout << "#nodes in graph=" << graph.size() << '\n';
