@@ -1,3 +1,4 @@
+#include <iostream>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -53,22 +54,39 @@ class Factory {
 public:
     auto create(std::string const& line) -> std::pair<Key,
                                                       std::unique_ptr<Location>> {
-        auto reader = std::stringstream{line};
-        auto key = Key{};
-        reader >> key;
+        // Y is -2,+8 from X
         if (line.find(" from ") != std::string::npos) {
-            // move off "is "
-            reader.seekg(3);
+
+            auto ltok_pos = line.find(" is ");
+            auto key = Key{line.substr(ltok_pos)};
+
+            auto rtok_pos = line.find(" from ");
+            // too hard to use substr because [l,r) range needed
+            auto it = line.begin();
+            auto [dx, dy] = parse_int_pair(std::string(it+ltok_pos+4,
+                                                       it+rtok_pos));
+            
+            auto src = Key{line.substr(rtok_pos+6)};
+            return {key, std::make_unique<FromLocation>(dx, dy, src)};
         }
 
+        // Z is between X and Y
         if (line.find(" is between ") != std::string::npos) {
+            auto ltok_pos = line.find(" is between ");
+            auto key = Key{line.substr(ltok_pos)};
 
+            auto it = line.begin();
+            auto rtok_pos = line.find(" and ");
+            auto k1 = Key{std::string(it+ltok_pos+12, it+rtok_pos)};
+            auto k2 = Key{line.substr(rtok_pos+5)};
+
+            return {key, std::make_unique<BetweenLocation>(k1, k2)};
         }
 
-        // [key] is at [x],[y]
-        // move off "is at "
-        reader.seekg(6);
-        auto [x, y] = parse_int_pair(reader.str());
+        // X is at 123,456
+        auto tok_pos = line.find(" is at ");
+        auto key = Key{line.substr(tok_pos)};
+        auto [x, y] = parse_int_pair(line.substr(tok_pos+7));
         return {key, std::make_unique<KnownLocation>(x, y)};
     }
 
@@ -78,7 +96,6 @@ private:
     auto parse_int_pair(std::string const& raw) -> std::pair<int, int> {
         auto reader = std::stringstream(raw);
         auto buff = std::string{};
-        auto x = int{}, y = int{};
 
         std::getline(reader, buff, ',');
         auto x = std::stoi(buff);
@@ -89,4 +106,15 @@ private:
     }
 };
 
-auto main() -> int {}
+auto main(int argc, char* argv[]) -> int {
+    auto DEBUG = argc >= 1 && argv[1] == std::string{"--debug"};
+
+    auto locations = Locations{};
+    auto factory = Factory{};
+
+    for (auto line = std::string{}; std::getline(std::cin, line); ) {
+        locations.emplace(factory.create(line));
+    }
+
+    if (DEBUG) std::cout << "#locations=" << locations.size() << '\n';
+}
