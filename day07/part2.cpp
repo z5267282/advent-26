@@ -2,6 +2,7 @@
 #include <array>
 #include <iostream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -29,7 +30,13 @@ using Point = std::pair<int, int>;
  * A cross is indentifiable by (p1, size)
  *   - i.e. for a p1 there is only 1 cross with length=size
  * Use a std::pair for easy comparisons */
-using Cross = std::pair<int, Array<Point, 4>>;
+using Cross = std::pair<int, std::array<Point, 4>>;
+
+using Rows = std::map<int, std::set<int>>;
+using Columns = std::map<int, std::set<int>>;
+
+// this will allow us to traverse and query an unbounded Cartesian plane
+struct Grid { Rows rows; Columns cols; };
 
 // forward declare to allow us to make an alias
 class Location;
@@ -200,6 +207,7 @@ struct State {
     std::unordered_map<Key, Point> spots = {};
 };
 
+auto translate_points_to_grid(std::set<Point> const& points) -> Grid;
 auto find_all_crosses(State const& state) -> std::set<Cross>;
 
 auto main(int argc, char* argv[]) -> int {
@@ -232,18 +240,29 @@ auto main(int argc, char* argv[]) -> int {
     }
 }
 
+auto translate_points_to_grid(std::set<Point> const& points) -> Grid {
+    auto grid = Grid{{}, {}};
+    for (auto [x, y] : points) {
+        grid.rows[y].insert(x);
+        grid.cols[x].insert(y);
+    }
+    return grid;
+}
+
 /* Need at least 4 points for this to work */
-auto find_all_crosses(State const& state) -> std::set<Cross> {
+auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
     auto crosses = std::set<Cross>{};
-    // the dots come ordered (x, y)
-    // use a std::vector for easy index access and ordering
-    auto dots = std::vector<Point>(state.dots.begin(), state.dots.end());
-    auto n = static_cast<int>(dots.size());
-    for (auto i = 0; i < n; ++i) {
-        auto [x1, y1] = dots[i];
-        for (auto j = i+1; j < n; ++j) {
-            auto [x2, y2] = dots[j];
+    auto grid = translate_points_to_grid(points);
+
+    for (auto rit = grid.rows.begin(); rit != grid.rows.end(); ++rit) {
+        auto const& [r, cols] = *rit;
+        for (auto cit = cols.begin(); cit != cols.end(); ++cit) {
+            for (auto c2it = std::next(cit, 1); c2it != cols.end(); ++c2it) {
+                // go all rows up
+            }
         }
     }
+
     return crosses;
 }
+
