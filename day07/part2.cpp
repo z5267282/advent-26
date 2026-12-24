@@ -38,7 +38,10 @@ using Columns = std::map<int, std::set<int>>;
 // this will allow us to traverse and query an unbounded Cartesian plane
 struct Grid { Rows rows; Columns cols; };
 
-// forward declare to allow us to make an alias
+// forward declare to allow us to
+//   1. make aliases
+//   2. have main() as the first major code definition
+
 class Location;
 using Locations = std::unordered_map<Key, std::unique_ptr<Location>>;
 
@@ -255,14 +258,27 @@ auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
     auto grid = translate_points_to_grid(points);
 
     for (auto rit = grid.rows.begin(); rit != grid.rows.end(); ++rit) {
-        auto const& [r, cols] = *rit;
+        auto const& [r1, cols] = *rit;
         for (auto cit = cols.begin(); cit != cols.end(); ++cit) {
+            auto c1 = *cit;
             for (auto c2it = std::next(cit, 1); c2it != cols.end(); ++c2it) {
+                auto c2 = *c2it;
                 // go all rows up
+                for (auto r2it = std::next(rit, 1);
+                     r2it != grid.rows.end();
+                     ++r2it) {
+                    auto const& [r2, cols2] = *r2it;
+                    if (cols2.contains(c1) && cols2.contains(c2)) {
+                        // square distance
+                        auto sd = (r2-r1)*(r2-r1) + (c2-c1)*(c2-c1);
+                        crosses.emplace(sd,
+                                        std::array<Point, 4>{{r1, c1}, {r1, c2},
+                                                             {r2, c1}, {r2, c2}});
+                    }
+                }
             }
         }
     }
 
     return crosses;
 }
-
