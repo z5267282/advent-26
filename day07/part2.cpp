@@ -1,3 +1,7 @@
+/* I made a mistake in reference to all "rings".
+ * Any logical reference to a ring is actually one to a cross (or 'X' shape).
+ * It's just that the crosses are incremented in rings. */
+ 
 #include <algorithm>
 #include <array>
 #include <iostream>
@@ -14,6 +18,9 @@ auto DEBUG = false;
 using Key = std::string;
 // (x, y)
 using Point = std::pair<int, int>;
+// (dist >= 0,key)
+using Ring = std::pair<int, Key>;
+
 // forward declare to allow us to make an alias
 class Location;
 using Locations = std::unordered_map<Key, std::unique_ptr<Location>>;
@@ -184,6 +191,7 @@ struct State {
 };
 
 auto ring_size(Key const& key, std::set<Point>) -> int;
+auto find_all_non_trivial_rings(State const& state) -> std::set<Ring>;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
@@ -206,6 +214,27 @@ auto main(int argc, char* argv[]) -> int {
     }
 
     auto state = State(locations);
+    auto rings = find_all_non_trivial_rings(state);
+
+    if (rings.empty()) {
+        std::cout << "all rings were trivial (i.e. size 0 singleton points)\n"
+                  << "no solution found :(\n";
+        return 1;
+    }
+
+    if (DEBUG) {
+        std::cout << "these rings were found in order of biggest to smallest size\n";
+        for (auto [ring, key] : rings) std::cout << "  - "
+                                                 << ring << ':'
+                                                 << key << '\n';
+    }
+
+    auto [ring, ans] = *rings.rbegin();
+    std::cout << "the ring of the largest size with the greatest key is "
+              << ans << " with size=" << ring << '\n';
+
+    auto [x, y] = state.spots.at(ans);
+    std::cout << "answer@" << x << ',' << y << '\n';
 }
 
 auto ring_size(Point const& center, State const& state) -> int {
@@ -233,11 +262,23 @@ auto ring_size(Point const& center, State const& state) -> int {
 
     for (inc();
          std::all_of(ring.begin(), ring.end(),
-                     [&state](Point const& point){ return state.dots.contains(point); })
-         ; ) {
-        inc();
+                     [&state](Point const& point){
+                        return state.dots.contains(point);
+                     });
+         inc()) {
         ++dist;
     }
 
     return dist;
+}
+
+/* A non-trivial ring is one with at least size 1.
+ * We do this to ignore singleton points from being considered rings of size 0. */
+auto find_all_non_trivial_rings(State const& state) -> std::set<Ring> {
+    auto rings = std::set<Ring>{};
+    for (auto const& [spot, center] : state.spots) {
+        auto ring = ring_size(center, state);
+        if (ring > 0) rings.emplace(ring, spot);
+    }
+    return rings;
 }
