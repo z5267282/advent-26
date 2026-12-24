@@ -60,3 +60,35 @@ state created with
 - after plotting the points I realised that the cross doesn't have to be made of rings
 - it could be four points that simply make a cross but they don't have to be in rings of one away
 - they could also be slanted
+
+### Grid
+
+- to see the grid flat-mapped (i.e. only with rows and cols that exist) run this
+  command
+
+```sh
+./a.out --debug < input.txt \
+    | sed -n '/GRID START/,/GRID END/p' \
+    | sed -e 1d -e \$d
+```
+
+- there is no row which shares 2 coordinates with any other row
+
+```txt
+$ ./a.out --debug < input.txt \
+    | sed -n '/GRID START/,/GRID END/p' \
+    | sed -e 1d -e \$d \
+    | grep -E ',.*,'
+10807:11262,12115,
+10974:11719,12410,
+11002:11189,11563,
+11031:11517,12260,
+11050:11305,11670,
+11097:11176,12267,
+11154:11413,11890,
+11225:11368,12260,
+11288:11216,11267,
+11622:11454,11516,
+18339:11579,11673,
+18421:11716,12149,
+```

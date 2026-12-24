@@ -35,8 +35,8 @@ using Cross = std::pair<int, std::array<Point, 4>>;
 using Rows = std::map<int, std::set<int>>;
 using Columns = std::map<int, std::set<int>>;
 
-// this will allow us to traverse and query an unbounded Cartesian plane
-struct Grid { Rows rows; Columns cols; };
+// this will allow us to query by coordinate in an unbounded Cartesian plane
+using Grid = std::map<int, std::set<int>>;
 
 // forward declare to allow us to make aliases
 class Location;
@@ -208,7 +208,8 @@ struct State {
 };
 
 auto translate_points_to_grid(std::set<Point> const& points) -> Grid;
-auto find_all_crosses(State const& state) -> std::set<Cross>;
+auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross>;
+auto point_to_str(Point const& point) -> std::string;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
@@ -238,14 +239,40 @@ auto main(int argc, char* argv[]) -> int {
         for (auto const& [x, y] : state.dots) std::cout << x << '\t' << y << '\n';
         std::cout << "--- POINTS END ---\n";
     }
+
+    auto crosses = find_all_crosses(state.dots);
+
+    if (DEBUG) std::cout << "#crosses=" << crosses.size() << '\n';
+
+    // take the cross with the greatest length and key as the answer
+    if (crosses.empty()) {
+        std::cout << "no crosses were found :(\n";
+        return 1;
+    }
+
+    auto const& [length, points] = *crosses.rbegin();
+
+    std::cout << "for the cross with greatest length and key\n";
+    std::cout << "  - length=" << length << '\n';
+    std::cout << "  - points=";
+    for (auto const& point : points) std::cout << point_to_str(point) << ' ';
+    std::cout << '\n';
 }
 
 auto translate_points_to_grid(std::set<Point> const& points) -> Grid {
-    auto grid = Grid{{}, {}};
-    for (auto [x, y] : points) {
-        grid.rows[y].insert(x);
-        grid.cols[x].insert(y);
+    auto grid = Grid{};
+    for (auto [x, y] : points) grid[y].insert(x);
+
+    if (DEBUG) {
+        std::cout << "--- GRID START ---\n";
+        for (auto const& [r, cols] : grid) {
+            std::cout << r << ':';
+            for (auto c : cols) std::cout << c << ',';
+            std::cout << '\n';
+        }
+        std::cout << "--- GRID END ---\n";
     }
+
     return grid;
 }
 
@@ -254,7 +281,7 @@ auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
     auto crosses = std::set<Cross>{};
     auto grid = translate_points_to_grid(points);
 
-    for (auto rit = grid.rows.begin(); rit != grid.rows.end(); ++rit) {
+    for (auto rit = grid.begin(); rit != grid.end(); ++rit) {
         auto const& [r1, cols] = *rit;
         for (auto cit = cols.begin(); cit != cols.end(); ++cit) {
             auto c1 = *cit;
@@ -262,9 +289,14 @@ auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
                 auto c2 = *c2it;
                 // go all rows up
                 for (auto r2it = std::next(rit, 1);
-                     r2it != grid.rows.end();
+                     r2it != grid.end();
                      ++r2it) {
                     auto const& [r2, cols2] = *r2it;
+
+                    if (DEBUG) std::cout << "trying rows=" << r1 << ',' << r2
+                                         << " and cols=" << c1 << ',' << c2
+                                         << '\n';
+
                     if (cols2.contains(c1) && cols2.contains(c2)) {
                         // square distance
                         auto sd = (r2-r1)*(r2-r1) + (c2-c1)*(c2-c1);
@@ -280,4 +312,11 @@ auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
     }
 
     return crosses;
+}
+
+auto point_to_str(Point const& point) -> std::string {
+    auto [x, y] = point;
+    auto printer = std::stringstream{};
+    printer << x << ',' << y;
+    return printer.str();
 }
