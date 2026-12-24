@@ -1,10 +1,7 @@
-/* I made a mistake in reference to all "rings".
- * Any logical reference to a ring is actually one to a cross (or 'X' shape).
- * It's just that the crosses are incremented in rings. */
- 
 #include <algorithm>
 #include <array>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
@@ -18,8 +15,21 @@ auto DEBUG = false;
 using Key = std::string;
 // (x, y)
 using Point = std::pair<int, int>;
-// (dist >= 0,key)
-using Ring = std::pair<int, Key>;
+
+/* Two lines on a Cartesian plane that meet at a 45 degree angle.
+ * The points are laid of as such.
+ *   ^
+ *   |34
+ *   |12
+ *    -->
+ * This ordering makes it easier for us to go through the points
+ *   - they will come in order of (x, y)
+ *
+ * We measure its length the square distance of one diagonal.
+ * A cross is indentifiable by (p1, size)
+ *   - i.e. for a p1 there is only 1 cross with length=size
+ * Use a std::pair for easy comparisons */
+using Cross = std::pair<int, Array<Point, 4>>;
 
 // forward declare to allow us to make an alias
 class Location;
@@ -190,8 +200,7 @@ struct State {
     std::unordered_map<Key, Point> spots = {};
 };
 
-auto ring_size(Key const& key, std::set<Point>) -> int;
-auto find_all_non_trivial_rings(State const& state) -> std::set<Ring>;
+auto find_all_crosses(State const& state) -> std::set<Cross>;
 
 auto main(int argc, char* argv[]) -> int {
     DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
@@ -221,72 +230,20 @@ auto main(int argc, char* argv[]) -> int {
         for (auto const& [x, y] : state.dots) std::cout << x << '\t' << y << '\n';
         std::cout << "--- POINTS END ---\n";
     }
-
-    auto rings = find_all_non_trivial_rings(state);
-
-    if (rings.empty()) {
-        std::cout << "all rings were trivial (i.e. size 0 singleton points)\n"
-                  << "no solution found :(\n";
-        return 1;
-    }
-
-    if (DEBUG) {
-        std::cout << "these rings were found in order of biggest to smallest size\n";
-        for (auto [ring, key] : rings) std::cout << "  - "
-                                                 << ring << ':'
-                                                 << key << '\n';
-    }
-
-    auto [ring, ans] = *rings.rbegin();
-    std::cout << "the ring of the largest size with the greatest key is "
-              << ans << " with size=" << ring << '\n';
-
-    auto [x, y] = state.spots.at(ans);
-    std::cout << "answer@" << x << ',' << y << '\n';
 }
 
-auto ring_size(Point const& center, State const& state) -> int {
-    // top left, top right, bot right and bot left
-    using Corners = std::array<Point, 4>;
-    auto ring = Corners{center, center, center, center};
-    auto dist = 0;
-
-    auto inc = [&ring]() -> void {
-        auto& [tl, tr, br, bl] = ring;
-
-        auto& [tlx, tly] = tl;
-        --tlx, ++tly;
-
-        // underscore needed because try is a reserved word
-        auto& [trx, try_] = tr;
-        ++trx, ++try_;
-
-        auto& [brx, bry] = br;
-        ++brx, --bry;
-
-        auto& [blx, bly] = bl;
-        --blx, --bly;
-    };
-
-    for (inc();
-         std::all_of(ring.begin(), ring.end(),
-                     [&state](Point const& point){
-                        return state.dots.contains(point);
-                     });
-         inc()) {
-        ++dist;
+/* Need at least 4 points for this to work */
+auto find_all_crosses(State const& state) -> std::set<Cross> {
+    auto crosses = std::set<Cross>{};
+    // the dots come ordered (x, y)
+    // use a std::vector for easy index access and ordering
+    auto dots = std::vector<Point>(state.dots.begin(), state.dots.end());
+    auto n = static_cast<int>(dots.size());
+    for (auto i = 0; i < n; ++i) {
+        auto [x1, y1] = dots[i];
+        for (auto j = i+1; j < n; ++j) {
+            auto [x2, y2] = dots[j];
+        }
     }
-
-    return dist;
-}
-
-/* A non-trivial ring is one with at least size 1.
- * We do this to ignore singleton points from being considered rings of size 0. */
-auto find_all_non_trivial_rings(State const& state) -> std::set<Ring> {
-    auto rings = std::set<Ring>{};
-    for (auto const& [spot, center] : state.spots) {
-        auto ring = ring_size(center, state);
-        if (ring > 0) rings.emplace(ring, spot);
-    }
-    return rings;
+    return crosses;
 }
