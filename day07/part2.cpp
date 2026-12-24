@@ -44,44 +44,6 @@ struct Grid { Rows rows; Columns cols; };
 
 class Location;
 using Locations = std::unordered_map<Key, std::unique_ptr<Location>>;
-class KnownLocation;
-class FromLocation;
-class BetweenLocation;
-class Factory;
-struct State;
-
-auto translate_points_to_grid(std::set<Point> const& points) -> Grid;
-auto find_all_crosses(State const& state) -> std::set<Cross>;
-
-auto main(int argc, char* argv[]) -> int {
-    DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
-
-    auto locations = Locations{};
-    auto factory = Factory{};
-
-    for (auto line = std::string{}; std::getline(std::cin, line); ) {
-        locations.emplace(factory.create(line));
-    }
-
-    if (DEBUG) {
-        std::cout << "#locations=" << locations.size() << '\n';
-
-        auto sorted = std::set<Key>{};
-        for (auto const& [key, _] : locations) sorted.emplace(key);
-
-        std::cout << "keys are\n";
-        for (auto s : sorted) std::cout << "  - " << s << '\n';
-    }
-
-    auto state = State(locations);
-    if (DEBUG) {
-        std::cout << "all points dumped for visual graphing\n"
-                  << "--- POINTS START ---\n";
-        // print tab-delimited for easy transfer into a spreadsheet
-        for (auto const& [x, y] : state.dots) std::cout << x << '\t' << y << '\n';
-        std::cout << "--- POINTS END ---\n";
-    }
-}
 
 class Location {
 public:
@@ -247,6 +209,39 @@ struct State {
     // for lookup queries
     std::unordered_map<Key, Point> spots = {};
 };
+
+auto translate_points_to_grid(std::set<Point> const& points) -> Grid;
+auto find_all_crosses(State const& state) -> std::set<Cross>;
+
+auto main(int argc, char* argv[]) -> int {
+    DEBUG = argc >= 2 && argv[1] == std::string{"--debug"};
+
+    auto locations = Locations{};
+    auto factory = Factory{};
+
+    for (auto line = std::string{}; std::getline(std::cin, line); ) {
+        locations.emplace(factory.create(line));
+    }
+
+    if (DEBUG) {
+        std::cout << "#locations=" << locations.size() << '\n';
+
+        auto sorted = std::set<Key>{};
+        for (auto const& [key, _] : locations) sorted.emplace(key);
+
+        std::cout << "keys are\n";
+        for (auto s : sorted) std::cout << "  - " << s << '\n';
+    }
+
+    auto state = State(locations);
+    if (DEBUG) {
+        std::cout << "all points dumped for visual graphing\n"
+                  << "--- POINTS START ---\n";
+        // print tab-delimited for easy transfer into a spreadsheet
+        for (auto const& [x, y] : state.dots) std::cout << x << '\t' << y << '\n';
+        std::cout << "--- POINTS END ---\n";
+    }
+}
 
 auto translate_points_to_grid(std::set<Point> const& points) -> Grid {
     auto grid = Grid{{}, {}};
