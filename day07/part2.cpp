@@ -38,10 +38,7 @@ using Columns = std::map<int, std::set<int>>;
 // this will allow us to traverse and query an unbounded Cartesian plane
 struct Grid { Rows rows; Columns cols; };
 
-// forward declare to allow us to
-//   1. make aliases
-//   2. have main() as the first major code definition
-
+// forward declare to allow us to make aliases
 class Location;
 using Locations = std::unordered_map<Key, std::unique_ptr<Location>>;
 
