@@ -214,6 +214,14 @@ auto main(int argc, char* argv[]) -> int {
     }
 
     auto state = State(locations);
+    if (DEBUG) {
+        std::cout << "all points dumped for visual graphing\n"
+                  << "--- POINTS START ---\n";
+        // print tab-delimited for easy transfer into a spreadsheet
+        for (auto const& [x, y] : state.dots) std::cout << x << '\t' << y << '\n';
+        std::cout << "--- POINTS END ---\n";
+    }
+
     auto rings = find_all_non_trivial_rings(state);
 
     if (rings.empty()) {

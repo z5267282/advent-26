@@ -44,3 +44,19 @@ state created with
   - i.e. all the `KnownLocations`
   - then anything 1 away
   - then anything 2 away
+
+### Manual Analysis
+
+- you can dump all points found and plot them to sanity check that there is a cross
+
+```sh
+./a.out --debug < input.txt \
+    | sed -n '/POINTS START/,/POINTS END/p' \
+    | sed -e 1d -e \$d
+```
+
+### Misinterpretation
+
+- after plotting the points I realised that the cross doesn't have to be made of rings
+- it could be four points that simply make a cross but they don't have to be in rings of one away
+- they could also be slanted
