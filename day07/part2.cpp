@@ -272,8 +272,10 @@ auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
                         // square distance
                         auto sd = (r2-r1)*(r2-r1) + (c2-c1)*(c2-c1);
                         crosses.emplace(sd,
-                                        std::array<Point, 4>{{r1, c1}, {r1, c2},
-                                                             {r2, c1}, {r2, c2}});
+                                        std::array<Point, 4>{Point{r1, c1},
+                                                             Point{r1, c2},
+                                                             Point{r2, c1},
+                                                             Point{r2, c2}});
                     }
                 }
             }
