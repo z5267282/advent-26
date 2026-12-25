@@ -17,27 +17,6 @@ using Key = std::string;
 // (x, y)
 using Point = std::pair<int, int>;
 
-/* Two lines on a Cartesian plane that meet at a 45 degree angle.
- * The points are laid of as such.
- *   ^
- *   |34
- *   |12
- *    -->
- * This ordering makes it easier for us to go through the points
- *   - they will come in order of (x, y)
- *
- * We measure its length the square distance of one diagonal.
- * A cross is indentifiable by (p1, size)
- *   - i.e. for a p1 there is only 1 cross with length=size
- * Use a std::pair for easy comparisons */
-using Cross = std::pair<int, std::array<Point, 4>>;
-
-using Rows = std::map<int, std::set<int>>;
-using Columns = std::map<int, std::set<int>>;
-
-// this will allow us to query by coordinate in an unbounded Cartesian plane
-using Grid = std::map<int, std::set<int>>;
-
 // forward declare to allow us to make aliases
 class Location;
 using Locations = std::unordered_map<Key, std::unique_ptr<Location>>;
@@ -174,8 +153,7 @@ private:
         auto reader = std::stringstream(raw);
         auto buff = std::string{};
 
-        std::getline(reader, buff, ',');
-        auto x = std::stoi(buff);
+        std::getline(reader, buff, ','); auto x = std::stoi(buff);
         std::getline(reader, buff, ',');
         auto y = std::stoi(buff);
 
@@ -186,8 +164,6 @@ private:
 struct State {
     State(Locations const& locations) {
         for (auto const& [key, location] : locations) {
-            if (DEBUG) std::cout << "trying to locate " << key << '\n';
-
             auto maybe = location->locate(locations);
             if (maybe) {
                 auto spot = maybe.value();
@@ -195,10 +171,6 @@ struct State {
                 spots.emplace(key, spot);
             }
         }
-
-        if (DEBUG) std::cout << "state created with\n"
-                             << "  - #dots=" << dots.size() << '\n'
-                             << "  - #spots=" << spots.size() << '\n';
     }
 
     // for existence queries 
@@ -207,8 +179,6 @@ struct State {
     std::unordered_map<Key, Point> spots = {};
 };
 
-auto translate_points_to_grid(std::set<Point> const& points) -> Grid;
-auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross>;
 auto point_to_str(Point const& point) -> std::string;
 
 auto main(int argc, char* argv[]) -> int {
@@ -221,97 +191,14 @@ auto main(int argc, char* argv[]) -> int {
         locations.emplace(factory.create(line));
     }
 
-    if (DEBUG) {
-        std::cout << "#locations=" << locations.size() << '\n';
-
-        auto sorted = std::set<Key>{};
-        for (auto const& [key, _] : locations) sorted.emplace(key);
-
-        std::cout << "keys are\n";
-        for (auto s : sorted) std::cout << "  - " << s << '\n';
-    }
-
     auto state = State(locations);
-    if (DEBUG) {
-        std::cout << "all points dumped for visual graphing\n"
-                  << "--- POINTS START ---\n";
-        // print tab-delimited for easy transfer into a spreadsheet
-        for (auto const& [x, y] : state.dots) std::cout << x << '\t' << y << '\n';
-        std::cout << "--- POINTS END ---\n";
-    }
-
-    auto crosses = find_all_crosses(state.dots);
-
-    if (DEBUG) std::cout << "#crosses=" << crosses.size() << '\n';
-
-    // take the cross with the greatest length and key as the answer
-    if (crosses.empty()) {
-        std::cout << "no crosses were found :(\n";
-        return 1;
-    }
-
-    auto const& [length, points] = *crosses.rbegin();
-
-    std::cout << "for the cross with greatest length and key\n";
-    std::cout << "  - length=" << length << '\n';
-    std::cout << "  - points=";
-    for (auto const& point : points) std::cout << point_to_str(point) << ' ';
-    std::cout << '\n';
-}
-
-auto translate_points_to_grid(std::set<Point> const& points) -> Grid {
-    auto grid = Grid{};
-    for (auto [x, y] : points) grid[y].insert(x);
 
     if (DEBUG) {
-        std::cout << "--- GRID START ---\n";
-        for (auto const& [r, cols] : grid) {
-            std::cout << r << ':';
-            for (auto c : cols) std::cout << c << ',';
-            std::cout << '\n';
-        }
-        std::cout << "--- GRID END ---\n";
-    }
-
-    return grid;
-}
-
-/* Need at least 4 points for this to work */
-auto find_all_crosses(std::set<Point> const& points) -> std::set<Cross> {
-    auto crosses = std::set<Cross>{};
-    auto grid = translate_points_to_grid(points);
-
-    for (auto rit = grid.begin(); rit != grid.end(); ++rit) {
-        auto const& [r1, cols] = *rit;
-        for (auto cit = cols.begin(); cit != cols.end(); ++cit) {
-            auto c1 = *cit;
-            for (auto c2it = std::next(cit, 1); c2it != cols.end(); ++c2it) {
-                auto c2 = *c2it;
-                // go all rows up
-                for (auto r2it = std::next(rit, 1);
-                     r2it != grid.end();
-                     ++r2it) {
-                    auto const& [r2, cols2] = *r2it;
-
-                    if (DEBUG) std::cout << "trying rows=" << r1 << ',' << r2
-                                         << " and cols=" << c1 << ',' << c2
-                                         << '\n';
-
-                    if (cols2.contains(c1) && cols2.contains(c2)) {
-                        // square distance
-                        auto sd = (r2-r1)*(r2-r1) + (c2-c1)*(c2-c1);
-                        crosses.emplace(sd,
-                                        std::array<Point, 4>{Point{r1, c1},
-                                                             Point{r1, c2},
-                                                             Point{r2, c1},
-                                                             Point{r2, c2}});
-                    }
-                }
-            }
+        std::cout << "all locatable points\n";
+        for (auto const& [key, point] : state.spots) {
+            std::cout << "  - " << key << ':' << point_to_str(point) << '\n';
         }
     }
-
-    return crosses;
 }
 
 auto point_to_str(Point const& point) -> std::string {

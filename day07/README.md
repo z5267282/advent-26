@@ -92,3 +92,14 @@ $ ./a.out --debug < input.txt \
 18339:11579,11673,
 18421:11716,12149,
 ```
+
+### Sanity
+
+- yes there is actually an instruction for where `X` is
+
+```sh
+$ python3 analyse.py
+['HF is between WQGKGN and X\n']
+```
+
+- perhaps it's possible to find where `HF` and `WQGKGN` are
