@@ -43,6 +43,9 @@ def main():
     else:
         print('target not found')
 
+    print(f'dfs from {args.target}')
+    dfs(info, args.target)
+
 
 # (x, y)
 type Point = tuple[int, int]
@@ -174,6 +177,38 @@ def parse_all(lines: list[str]) -> tuple[Points, KeyInfo]:
     find_equivalences()
 
     return points, info
+
+
+def dfs(info: KeyInfo, src: Key):
+    '''Try to trace the full path of dependencies needed to calculate a 
+    target'''
+    seen, locators = set(), []
+
+    def _dfs(root: Key, depth: int):
+        if root in seen:
+            return
+
+        def depth_print(msg: str):
+            print('  '*depth, msg, sep='')
+
+        depth_print(root)
+
+        for locator in info[root].locators:
+            if locator in locators:
+                continue
+
+            locators.append(locator)
+
+            depth_print(f'- {locator}')
+            if isinstance(locator, FromLocator):
+                _dfs(locator.src, depth+1)
+            elif isinstance(locator, TwoPointLocator):
+                _dfs(locator.a, depth+1)
+                _dfs(locator.b, depth+1)
+
+        seen.add(root)
+
+    _dfs(src, 0)
 
 
 if __name__ == '__main__':

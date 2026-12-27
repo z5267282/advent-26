@@ -4,6 +4,19 @@
 - i.e. there is no `X is ...` instruction
 - that makes it harder to solve since we can't use our approach from part 1
 
+## Final Conclusion
+
+- the furthest i got was trying to graph out the dependency chain
+- it is >2900 keys long
+
+```sh
+python3 part2.py | sed -n '/dfs from X/,$p' | wc -l
+```
+
+```txt
+    2989
+```
+
 ## Shape
 
 - the general shape of the solution will be the same
