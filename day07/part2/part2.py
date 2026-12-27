@@ -14,23 +14,27 @@ def main():
 
     points, info = parse_all(lines)
     unsolved = set([p for p in info if not p in points])
-    prev = len(unsolved)+1
-    # we keep looping whilst
-    #   1. there are unsolved points
-    #   2. the unsolved set decreases in size
-    while unsolved and len(unsolved) < prev:
+    while unsolved:
+        rem = []
         for u in unsolved:
             if point := info[u].attempt(points):
                 points[u] = point
-                unsolved.remove(u)
-                break
+                rem.append(u)
 
-        prev = len(unsolved)
+        for r in rem:
+            unsolved.remove(r)
+
+        if not rem:
+            break
 
     if args.debug:
         print(f'#points found={len(points)}')
-        for k, point in points.items():
-            print(f'  - {k}={point}')
+        for k in sorted(points):
+            print(f'  - {k}={points[k]}')
+
+        print(f'#keys found={len(info)}')
+        for k in sorted(info):
+            print(f'  - {k}')
 
     target = args.target
     if target in points:
