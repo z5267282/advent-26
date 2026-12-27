@@ -16,6 +16,44 @@ auto DEBUG = false;
 using Key = std::string;
 // (x, y)
 using Point = std::pair<int, int>;
+using Points = std::unordered_map<Key, Point>;
+
+/**
+ * A strategy to locate a key.
+ * A key can have numerous locators so map the one-to-many relation separately
+ *   - { key : Locator[] }
+ */
+class Locator {
+public:
+    virtual ~Locator() = default;
+    auto solve(Points const& points) const -> std::optional<Point> = 0;
+};
+
+/** A locator offset from one point */
+class FromLocator: public Locator {
+public:
+    FromLocator(int dx, int dy, Key const& src): dx_{dx}, dy_{dy}, src_{src} {}
+    auto solve(Points const& points) const -> std::optional<Point> override {
+        auto const check = points.find(src_);
+        if (check == points.end()) return std::nullopt;
+
+        auto const [x, y] = *check;
+        return Point{dx_+x, dy_+y};
+    }
+private:
+    int dx_, dy_;
+    Key src_;
+};
+
+/**
+ * A locator that solves from two Points
+ *   X(src) = C(a)*X(a) + C(b)*X(b)
+ *   Y(src) = C(a)*Y(a) + C(b)*Y(b)
+ */
+class TwoPointLocator: public Locator {
+public:
+    TwoPointLocator()
+};
 
 // forward declare to allow us to make aliases
 class Location;
