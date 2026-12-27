@@ -1,8 +1,14 @@
 from abc import ABC, abstractmethod
+import argparse
+from collections import defaultdict
 from dataclasses import dataclass, field
+import re
 
 
 def main():
+    '''usage: python3 part2.py [--debug] <target>'''
+    args = parse_args()
+
     with open('input.txt', 'r') as f:
         lines = [l.strip() for l in f.readlines()]
 
@@ -14,17 +20,24 @@ def main():
     #   2. the unsolved set decreases in size
     while unsolved and len(unsolved) < prev:
         for u in unsolved:
-            locators, equivalences = info[u]
-            if point := equivalent_point_found(points, equivalences):
+            if point := info[u].attempt(points):
                 points[u] = point
                 unsolved.remove(u)
                 break
 
-            for locator in locators:
-                if point := locator.solve(points):
-                    pass
-
         prev = len(unsolved)
+
+    if args.debug:
+        print(f'#points found={len(points)}')
+        for k, point in points.items():
+            print(f'  - {k}={point}')
+
+    target = args.target
+    if target in points:
+        x, y = points[target]
+        print(f'{target} is at {x},{y}')
+    else:
+        print('target not found')
 
 
 # (x, y)
@@ -42,12 +55,34 @@ class Locator(ABC):
     # match
 
 
-type Locators = list[Locator]
-# other keys which share an identical instruction
-type Equivalences = set[Key]
-type State = tuple[Locators, Equivalences]
+@dataclass
+class State:
+    equivalences: set[Key] = field(default_factory=set)
+    locators: list[Locator] = field(default_factory=list)
+
+    def attempt(self, points: Points) -> Point | None:
+        if point := self.equivalent_point(points):
+            return point
+
+        return self.located_point(points)
+
+    def equivalent_point(self, points: Points) -> Point | None:
+        for eq in self.equivalences:
+            if eq in points:
+                return points[eq]
+
+        return None
+
+    def located_point(self, points: Points) -> Point | None:
+        for locator in self.locators:
+            if point := locator.solve(points):
+                return point
+
+        return None
+
+
 # Anything that helps us locate a key
-type KeyInfo = dict[Key, State]
+type KeyInfo = defaultdict[Key, State]
 
 
 @dataclass
@@ -72,8 +107,8 @@ class TwoPointLocator(Locator):
 
     ca: float
     cb: float
-    a: Point
-    b: Point
+    a: Key
+    b: Key
 
     def solve(self, points: Points) -> Point | None:
         if self.a not in points or self.b not in points:
@@ -84,17 +119,57 @@ class TwoPointLocator(Locator):
         return int(self.ca*xa + self.cb*xb), int(self.ca*ya + self.cb*yb)
 
 
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('target', type=str)
+    parser.add_argument('--debug', action='store_true')
+
+    return parser.parse_args()
+
+
 def parse_all(lines: list[str]) -> tuple[Points, KeyInfo]:
-    return {}, {}
+    points: Points = {}
+    info: KeyInfo = defaultdict(State)
 
+    def parse_line(line: str):
+        '''We either locate keys or create locators'''
+        if ' is at ' in line:
+            key, coords = line.split(' is at ', maxsplit=1)
+            x, y = coords.split(',', maxsplit=1)
+            points[key] = int(x), int(y)
+        elif match := re.fullmatch(r'([^ ]+) is ([^,]+),([^ ]+) from ([^ ]+)',
+                                   line):
+            key = match.group(1)
+            rdx, rdy = match.group(2), match.group(3)
+            dx, dy = int(rdx), int(rdy)
+            src = match.group(4)
 
-def equivalent_point_found(points: Points,
-                           equivalences: Equivalences) -> Point | None:
-    for eq in equivalences:
-        if eq in points:
-            return points[eq]
+            info[key].locators.append(FromLocator(dx, dy, src))
+            info[src].locators.append(FromLocator(-1*dx, -1*dy, key))
+        elif match := re.fullmatch(r'([^ ]+) is between ([^ ]+) and ([^ ]+)',
+                                   line):
+            mid, a, b = match.group(1), match.group(2), match.group(3)
 
-    return None
+            info[mid].locators.append(TwoPointLocator(0.5, 0.5, a, b))
+            info[a].locators.append(TwoPointLocator(2.0, -1.0, mid, b))
+            info[b].locators.append(TwoPointLocator(2.0, -1.0, mid, a))
+
+    def find_equivalences():
+        for key, inf in info.items():
+            for locator in inf.locators:
+                for eq, eqinf in info.items():
+                    if eq == key:
+                        continue
+
+                    # add a two way edge eventually when we traverse eq as key
+                    if any(locator == i for i in eqinf.locators):
+                        inf.equivalences.add(eq)
+
+    for line in lines:
+        parse_line(line)
+    find_equivalences()
+
+    return points, info
 
 
 if __name__ == '__main__':
