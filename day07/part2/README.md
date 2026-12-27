@@ -8,15 +8,32 @@
 
 - the general shape of the solution will be the same
 - try to find all points
-  - l0=start with known locations
-  - l1=process all remaining instructions that can be solved from l0
-  - l2=process all remaining instructions that can be solved from l1
-  - etc.
+  - `l0`: start with known locations
+  - `l1`: process all remaining instructions that can be solved from`l0`
+  - `l2`: process all remaining instructions that can be solved from`l1`
+  - ... continue
 
 ## Results
 
-- the original part 1 solution with brute force was able to find 237 points
-- taken from [here](./part1_all_points.cpp)
+| solver          | #solutions |
+| --------------- | ---------- |
+| part 1 original | 237        |
+| part 2 improved | 391        |
+
+- the part 2 upgrade was able to find more keys
+- however, there are still 910 keys in total so about two-thirds of them are
+  unsolved
+  - this includes the target `X`
+
+```sh
+python3 part2.py --debug X | grep -F '#keys found='
+```
+
+```txt
+#keys found=910
+```
+
+### Recreate
 
 ```sh
 g++ part1_all_points.cpp -std=c++20
@@ -31,8 +48,7 @@ state created with
   - #spots=237
 ```
 
-- the new part 2 solution is able to find 391
-- so it is an improvement
+- to run the part 2 improved solution
 
 ```sh
 python3 part2.py --debug X | grep -F '#points found='
