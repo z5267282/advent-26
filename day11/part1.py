@@ -25,8 +25,9 @@ def process_plain(line: str, acc: int) -> int:
     if line.startswith('acc = acc + '):
         offset = line.split('acc = acc + ', maxsplit=1)[1]
         acc += int(offset)
-    elif match := re.match(r'acc = ([^ ])+ - acc', line):
-        acc = int(match.group(1)) - acc
+    elif match := re.match(r'acc = ([^ ]+) - acc', line):
+        start = int(match.group(1))
+        acc = start - acc
 
     return acc
 
